@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PROGRESSIONS, chordsFor, keyLabel, keyUsesFlats, progressionById } from "../src/progression.js";
+
+const names = (chords) => chords.map((c) => c.label.en);
+
+test("I – V – vi – IV in C and in F", () => {
+  const pop = progressionById("pop");
+  assert.deepEqual(names(chordsFor(pop, 0)), ["C", "G", "Am", "F"]);
+  assert.deepEqual(names(chordsFor(pop, 5)), ["F", "C", "Dm", "B♭"]);
+  assert.deepEqual(chordsFor(pop, 5).map((c) => c.label.fr), ["Fa", "Do", "Ré m", "Si♭"]);
+});
+
+test("ii – V – I uses sevenths and holds the I for two bars", () => {
+  assert.deepEqual(names(chordsFor(progressionById("ii-v-i"), 0)), ["Dm7", "G7", "Cmaj7", "Cmaj7"]);
+});
+
+test("i – VII – VI – V is a minor progression", () => {
+  const andalouse = progressionById("andalouse");
+  assert.equal(andalouse.mode, "minor");
+  assert.deepEqual(names(chordsFor(andalouse, 9)), ["Am", "G", "F", "E"]);
+  assert.deepEqual(names(chordsFor(andalouse, 2)), ["Dm", "C", "B♭", "A"]);
+});
+
+test("a progression loops over four bars, or stays on a single chord", () => {
+  for (const progression of PROGRESSIONS) {
+    assert.ok([1, 4].includes(chordsFor(progression, 0).length), progression.id);
+  }
+});
+
+test("a single chord is the tonic chord of its mode", () => {
+  assert.deepEqual(names(chordsFor(progressionById("un-accord-majeur"), 7)), ["G"]);
+  assert.deepEqual(names(chordsFor(progressionById("un-accord-mineur"), 9)), ["Am"]);
+});
+
+test("keys are spelled with flats or sharps, minor keys like their relative major", () => {
+  assert.equal(keyUsesFlats(5, "major"), true);
+  assert.equal(keyUsesFlats(7, "major"), false);
+  assert.equal(keyUsesFlats(6, "major"), false);
+  assert.equal(keyUsesFlats(2, "minor"), true);
+  assert.equal(keyUsesFlats(9, "minor"), false);
+  assert.deepEqual(keyLabel(10, "major"), { fr: "Si♭ majeur", en: "B♭ major", short: "B♭" });
+  assert.deepEqual(keyLabel(9, "minor"), { fr: "La mineur", en: "A minor", short: "Am" });
+});
+
+test("Hijaz: a major tonic chord, the major chord a semitone above, the minor chord a tone below", () => {
+  const hijaz = progressionById("hijaz");
+  assert.deepEqual(names(chordsFor(hijaz, 2)), ["D", "E♭", "D", "Cm"]);
+  assert.deepEqual(chordsFor(hijaz, 2).map((c) => c.label.fr), ["Ré", "Mi♭", "Ré", "Do m"]);
+  assert.deepEqual(names(chordsFor(hijaz, 9)), ["A", "B♭", "A", "Gm"]);
+  assert.deepEqual(names(chordsFor(hijaz, 6)), ["F♯", "G", "F♯", "Em"]);
+  assert.deepEqual(keyLabel(2, "hijaz"), { fr: "Ré hijaz", en: "D Hijaz", short: "D" });
+});
+
+test("Kurd: a minor tonic chord, the major chord a semitone above, the minor chord a tone below", () => {
+  const kurd = progressionById("kurd");
+  assert.deepEqual(names(chordsFor(kurd, 2)), ["Dm", "E♭", "Cm", "Dm"]);
+  assert.deepEqual(chordsFor(kurd, 2).map((c) => c.label.fr), ["Ré m", "Mi♭", "Do m", "Ré m"]);
+  assert.deepEqual(names(chordsFor(kurd, 4)), ["Em", "F", "Dm", "Em"]);
+  assert.deepEqual(names(chordsFor(kurd, 6)), ["F♯m", "G", "Em", "F♯m"]);
+  assert.deepEqual(keyLabel(2, "kurd"), { fr: "Ré kurd", en: "D Kurd", short: "Dm" });
+});

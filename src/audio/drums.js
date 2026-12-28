@@ -1,0 +1,63 @@
+// Backing Beat and metronome, synthesized: no sample files.
+
+export function createDrums(ctx, destination) {
+  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+  function envelope(time, level, decay) {
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(level, time);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+    gain.connect(destination);
+    return gain;
+  }
+
+  function tone(time, { from, to, sweep, level, decay, type = "sine" }) {
+    const oscillator = ctx.createOscillator();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(from, time);
+    if (to) oscillator.frequency.exponentialRampToValueAtTime(to, time + sweep);
+    oscillator.connect(envelope(time, level, decay));
+    oscillator.start(time);
+    oscillator.stop(time + decay + 0.02);
+  }
+
+  function burst(time, { type, frequency, q = 1, level, decay }) {
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    source.buffer = noise;
+    filter.type = type;
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    source.connect(filter).connect(envelope(time, level, decay));
+    source.start(time);
+    source.stop(time + decay + 0.02);
+  }
+
+  return {
+    kick(time) {
+      tone(time, { from: 150, to: 45, sweep: 0.12, level: 0.8, decay: 0.28 });
+    },
+    snare(time) {
+      burst(time, { type: "bandpass", frequency: 1900, q: 0.7, level: 0.4, decay: 0.16 });
+      tone(time, { from: 220, to: 160, sweep: 0.05, level: 0.25, decay: 0.09, type: "triangle" });
+    },
+    hat(time) {
+      burst(time, { type: "highpass", frequency: 7500, level: 0.1, decay: 0.045 });
+    },
+    // Derbouka: the deep stroke in the middle of the skin…
+    dum(time) {
+      tone(time, { from: 190, to: 72, sweep: 0.07, level: 0.75, decay: 0.24 });
+      burst(time, { type: "lowpass", frequency: 500, level: 0.2, decay: 0.03 });
+    },
+    // …and the sharp one on the rim.
+    tak(time) {
+      burst(time, { type: "bandpass", frequency: 2700, q: 2.5, level: 0.5, decay: 0.07 });
+      tone(time, { from: 900, to: 620, sweep: 0.03, level: 0.16, decay: 0.05, type: "triangle" });
+    },
+    click(time, strong) {
+      tone(time, { from: strong ? 1760 : 1175, level: strong ? 0.6 : 0.38, decay: 0.04, type: "square" });
+    },
+  };
+}

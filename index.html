@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accompagnement clavier</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="library" aria-label="Patterns d'accompagnement">
+      <h1 class="brand">Accompagnement</h1>
+      <div id="pattern-list"></div>
+    </nav>
+
+    <main class="desk">
+      <header class="sheet">
+        <div class="signature" id="signature" aria-label="Mesure"></div>
+        <h2 id="pattern-name"></h2>
+        <ol id="chord-strip" class="chord-strip" aria-label="Grille d'accords"></ol>
+      </header>
+
+      <section class="settings" aria-label="Harmonie">
+        <select id="progression" aria-label="Grille d'accords"></select>
+        <select id="tonic" aria-label="Tonalité"></select>
+        <button type="button" id="close" aria-pressed="false">Renversements proches</button>
+        <details class="about" id="about">
+          <summary>À propos de ce pattern</summary>
+          <p id="pattern-about"></p>
+          <p id="pattern-tip"></p>
+          <p id="pattern-facts"></p>
+        </details>
+      </section>
+
+      <section id="bargrid" class="bargrid" aria-label="Le pattern, mesure par mesure"></section>
+
+      <section class="keyboard-wrap" aria-label="Clavier">
+        <svg id="keyboard" role="img" aria-label="Touches jouées par chaque main"></svg>
+        <p class="legend">
+          <span class="legend-hand" data-hand="left">Main gauche</span>
+          <span class="legend-hand" data-hand="right">Main droite</span>
+          <span class="legend-note">Touches teintées : position des mains sur l'accord. Touches vives : notes jouées.</span>
+        </p>
+      </section>
+    </main>
+
+    <footer class="console">
+      <button type="button" id="play" class="play">Lecture</button>
+
+      <div class="group" role="group" aria-label="Pas à pas">
+        <button type="button" id="step-back" aria-label="Frappe précédente">‹ Frappe</button>
+        <button type="button" id="step-forward" aria-label="Frappe suivante">Frappe ›</button>
+      </div>
+
+      <div class="group tempo">
+        <label class="group-name" for="tempo">Tempo</label>
+        <input type="range" id="tempo" min="40" max="200" step="1">
+        <output id="tempo-value" for="tempo"></output>
+        <span id="tempo-unit" class="tempo-unit"></span>
+        <button type="button" id="tempo-reset"></button>
+      </div>
+
+      <div class="group" role="group" aria-label="Repères rythmiques">
+        <button type="button" id="metronome" aria-pressed="false">Métronome</button>
+        <button type="button" id="beat" aria-pressed="false">Batterie</button>
+      </div>
+
+      <p id="status" class="status" role="status"></p>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

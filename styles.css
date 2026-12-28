@@ -1,0 +1,431 @@
+/* Accompagnement clavier. A piano at night: lacquer, ivory, the red felt. */
+
+:root {
+  --night: #181a2f;      /* the room: page background */
+  --lacquer: #101124;    /* the piano's case: library, console */
+  --panel: #21233f;      /* raised surfaces */
+  --line: #3a3d68;
+  --ivory: #f2ead9;      /* keys, text, everything pressed */
+  --mute: #a9aaca;
+  --left: #5bb6ff;       /* left hand */
+  --right: #ff9e3d;      /* right hand */
+  --felt: #b8253a;
+
+  --display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
+  --ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+
+  --gutter: 132px;       /* role names, left of the Bar Grid */
+  --edge: 16px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--night);
+  color: var(--ivory);
+  font: 16px/1.45 var(--ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, p, ol { margin: 0; }
+ol { padding: 0; list-style: none; }
+[hidden] { display: none !important; }
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ---- Buttons and fields ------------------------------------------------- */
+
+button, select, input { font: inherit; color: inherit; }
+
+button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:hover { border-color: var(--mute); }
+button[aria-pressed="true"] {
+  background: var(--ivory);
+  border-color: var(--ivory);
+  color: var(--night);
+  font-weight: 600;
+}
+:focus-visible { outline: 2px solid var(--ivory); outline-offset: 2px; }
+
+select {
+  min-height: 44px;
+  padding: 8px 34px 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--night) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a9aaca' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* ---- Library ------------------------------------------------------------ */
+
+.library {
+  overflow: hidden auto;
+  padding: 22px 12px;
+  background: var(--lacquer);
+}
+
+.brand {
+  padding: 0 10px 18px;
+  font: italic 400 26px/1 var(--display);
+  letter-spacing: 0.01em;
+}
+
+.family + .family { margin-top: 20px; }
+
+.family-name {
+  padding: 0 10px 6px;
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pattern {
+  display: block;
+  width: 100%;
+  border-color: transparent;
+  text-align: left;
+  font-size: 17px;
+}
+.pattern:hover { border-color: var(--line); }
+.pattern[aria-current="true"] {
+  background: var(--ivory);
+  border-color: var(--ivory);
+  color: var(--night);
+  font-weight: 600;
+}
+
+/* ---- Desk --------------------------------------------------------------- */
+
+.desk {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 18px 26px 10px;
+}
+
+.sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+}
+
+.signature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 700 40px/0.84 var(--display);
+}
+
+#pattern-name {
+  font: 400 40px/1.02 var(--display);
+  letter-spacing: -0.005em;
+}
+
+.chord-strip { display: flex; gap: 6px; margin-left: auto; }
+
+.chord {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 8px;
+  align-items: baseline;
+  min-width: 84px;
+  padding: 2px 10px 5px;
+  border-bottom: 4px solid var(--line);
+  color: var(--mute);
+}
+.chord-roman { grid-column: 1 / 3; font-size: 13px; }
+.chord-fr { font: 400 26px/1.1 var(--display); }
+.chord-en { font-size: 14px; }
+.chord[aria-current="true"] { border-bottom-color: var(--felt); color: var(--ivory); }
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: flex-start;
+}
+
+#progression { width: 200px; }
+
+.about { flex: 1 1 340px; font-size: 15px; }
+.about:not([open]) { flex: 0 0 auto; margin-left: auto; }
+.about summary {
+  width: fit-content;
+  margin-left: auto;
+  padding: 10px 0;
+  color: var(--mute);
+  font-size: 14px;
+  cursor: pointer;
+}
+.about p { max-width: 70ch; margin-left: auto; }
+#pattern-tip { margin-top: 4px; color: var(--mute); }
+#pattern-facts { margin-top: 4px; color: var(--mute); font-size: 14px; }
+/* Where the text is open from the start, there is nothing to fold. */
+@media (min-width: 1100px) and (min-height: 780px) {
+  .about[open] summary { display: none; }
+}
+
+/* ---- Bar Grid ----------------------------------------------------------- */
+
+.bargrid {
+  position: relative;
+  padding: 8px var(--edge) 8px 0;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.lane[data-hand="left"] { --hand: var(--left); margin-top: 8px; }
+.lane[data-hand="right"] { --hand: var(--right); }
+
+.lane-name {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 30px;
+  padding-left: var(--edge);
+  color: var(--hand);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lane-free { color: var(--mute); font-weight: 400; }
+
+.mute {
+  min-height: 28px;
+  padding: 2px 10px;
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* A hand that is switched off stays readable, but steps back. */
+.lane.muted .row { opacity: 0.3; }
+
+.row { display: flex; align-items: center; height: 22px; }
+
+.role {
+  flex: none;
+  width: var(--gutter);
+  padding-left: var(--edge);
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  border-bottom: 1px solid rgb(255 255 255 / 0.06);
+}
+
+.note {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  min-width: 6px;
+  border-radius: 5px;
+  background: var(--hand);
+}
+.note[data-accent="strong"] { top: 1px; bottom: 1px; }
+.note[data-accent="light"] { top: 6px; bottom: 6px; opacity: 0.78; }
+.note.on {
+  background: var(--ivory);
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--hand), 0 0 14px var(--hand);
+}
+
+.count, .spoken { position: relative; margin-left: var(--gutter); }
+.count { height: 32px; margin-top: 4px; }
+.spoken { height: 20px; }
+
+.slot, .word { position: absolute; padding-left: 5px; white-space: nowrap; }
+
+.slot { top: 8px; color: var(--mute); font-size: 13px; font-style: italic; }
+.slot.on-unit { top: 0; font: 400 25px/1.2 var(--display); }
+.slot.current { color: var(--ivory); }
+
+.word { color: var(--mute); font-size: 14px; }
+.word[data-stroke="dum"] { color: var(--left); font-weight: 600; }
+.word[data-stroke="tak"] { color: var(--right); }
+
+.overlay {
+  position: absolute;
+  inset: 0 var(--edge) 0 var(--gutter);
+  pointer-events: none;
+}
+
+.beatline {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: rgb(255 255 255 / 0.07);
+}
+.beatline.pulse { background: rgb(255 255 255 / 0.16); }
+.beatline.barline { width: 2px; background: rgb(255 255 255 / 0.3); }
+
+.cursor {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ivory);
+}
+.cursor.count-in { background: var(--mute); opacity: 0.6; }
+
+/* ---- Keyboard View ------------------------------------------------------ */
+
+/* The keyboard takes the height that is left, so it never scrolls out of view. */
+.keyboard-wrap {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 140px;
+}
+
+#keyboard { display: block; flex: 0 1 auto; width: 100%; min-height: 0; max-height: 100%; }
+
+.key.white { fill: var(--ivory); }
+.key.black { fill: #0d0e1e; }
+.felt { fill: var(--felt); }
+.middle-c { fill: var(--line); opacity: 0.55; }
+
+.key.white[data-state="ghost"][data-hand="left"] { fill: #b9d6e7; }
+.key.white[data-state="ghost"][data-hand="right"] { fill: #f7cd9e; }
+.key.black[data-state="ghost"][data-hand="left"] { fill: #2f5680; }
+.key.black[data-state="ghost"][data-hand="right"] { fill: #7e5333; }
+.key[data-state="on"][data-hand="left"] { fill: var(--left); }
+.key[data-state="on"][data-hand="right"] { fill: var(--right); }
+.key.black[data-state="on"] { stroke: var(--ivory); stroke-width: 1.5; }
+
+.key-label { display: none; }
+.key-label[data-state] { display: inline; }
+.key-label[data-hand="left"] { fill: var(--left); }
+.key-label[data-hand="right"] { fill: var(--right); }
+.key-label[data-state="ghost"] { opacity: 0.6; }
+.key-label-fr { font: 600 19px var(--ui); }
+.key-label-en { font: 500 14px var(--ui); }
+.key-label[data-state="on"] .key-label-fr { font-weight: 700; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding-top: 8px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.legend-hand::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.legend-hand[data-hand="left"]::before { background: var(--left); }
+.legend-hand[data-hand="right"]::before { background: var(--right); }
+
+/* ---- Console ------------------------------------------------------------ */
+
+.console {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: center;
+  padding: 12px 26px;
+  border-top: 1px solid var(--line);
+  background: var(--lacquer);
+}
+
+.play {
+  min-width: 128px;
+  min-height: 52px;
+  border-color: var(--ivory);
+  background: var(--ivory);
+  color: var(--night);
+  font-size: 18px;
+  font-weight: 700;
+}
+.play:hover { border-color: #fff; background: #fff; }
+.play[data-mode="count-in"], .play[data-mode="playing"] {
+  background: transparent;
+  color: var(--ivory);
+}
+
+.group { display: flex; gap: 8px; align-items: center; }
+.group-name { color: var(--mute); font-size: 14px; }
+
+.tempo input[type="range"] { width: clamp(110px, 13vw, 200px); accent-color: var(--ivory); }
+#tempo-value {
+  min-width: 2.2ch;
+  font: 400 28px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.tempo-unit { color: var(--mute); font-size: 14px; }
+
+.status { flex: 1 1 200px; color: var(--mute); font-size: 14px; text-align: right; }
+
+/* ---- Narrow screens ----------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .app { grid-template-columns: 190px minmax(0, 1fr); }
+  .brand { font-size: 21px; }
+  .desk { padding-left: 20px; padding-right: 20px; }
+  #pattern-name, .signature { font-size: 32px; }
+  .chord { min-width: 0; }
+  .chord-fr { font-size: 22px; }
+  .console { gap: 10px 16px; padding-left: 20px; padding-right: 20px; }
+  .tempo .group-name, .tempo-unit { display: none; }
+}
+
+/* Short screens: the lanes already name the hands, so the legend can go. */
+@media (max-height: 800px) {
+  .legend { display: none; }
+  .desk { gap: 10px; padding-top: 12px; }
+}
+
+@media (max-width: 820px) {
+  :root { --gutter: 96px; --edge: 10px; }
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .library { padding: 10px; }
+  .brand { display: none; }
+  #pattern-list { display: flex; gap: 14px; overflow-x: auto; }
+  .family { flex: none; }
+  .family + .family { margin-top: 0; }
+  .family .pattern { display: inline-block; width: auto; }
+  .desk { padding: 12px 12px 8px; }
+  .console { padding: 10px 12px; gap: 8px 14px; }
+  .chord-strip { margin-left: 0; }
+  .chord { padding: 2px 8px 4px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
+}
