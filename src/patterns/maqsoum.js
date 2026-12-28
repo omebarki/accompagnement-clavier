@@ -1,30 +1,38 @@
 // Maqsoum : rythme de derbouka. Dum = basse à gauche, tak = accord à droite.
+import { strokeVariant } from "./strokes.js";
+
 export default {
   id: "maqsoum",
   name: "Maqsoum",
   family: "maghreb",
   meter: { beats: 4, unit: 4, pulse: 1 },
-  bars: 1,
-  subdivision: 2,
   tempo: 100,
   // Chord Progression selected along with the pattern.
   progression: "hijaz",
   swing: false,
   pedal: false,
-  left: [
-    { at: 0, dur: 0.5, roles: ["root", "octave"], accent: "strong" },
-    { at: 2, dur: 0.5, roles: ["root", "octave"] },
+  variants: [
+    strokeVariant({
+      id: "squelette",
+      name: "Squelette",
+      bars: ["D-T---T-D---T---"],
+    }),
+    strokeVariant({
+      id: "rempli",
+      name: "Rempli",
+      bars: ["D-T-tkT-D-tkT-tk"],
+      tip:
+        "Les « tak ka » de remplissage se jouent du bout des doigts, bien en dessous des trois taks du squelette, qui doivent rester les seuls qu'on remarque.",
+    }),
+    strokeVariant({
+      id: "orne",
+      name: "Orné",
+      bars: ["D-T-k-T-D-k-T-tk", "D-S-tkS-D-tkS-tk"],
+      movingBass: true,
+      tip:
+        "Première mesure aérée, seconde mesure pleine avec les taks claqués. La basse passe à la quinte sur le deuxième dum : prépare le déplacement pendant les taks.",
+    }),
   ],
-  right: [
-    { at: 0.5, dur: 0.4, roles: "chord" },
-    { at: 1.5, dur: 0.4, roles: "chord" },
-    { at: 3, dur: 0.5, roles: "chord" },
-  ],
-  beat: {
-    dum: [0, 2],
-    tak: [0.5, 1.5, 3],
-  },
-  spoken: ["Dum", "Tak", "", "Tak", "Dum", "", "Tak", ""],
   about:
     "Le rythme de base de la musique populaire égyptienne, joué à la derbouka dans tout le monde arabe. Au clavier, le dum grave devient la basse de la main gauche et le tak sec l'accord de la main droite.",
   tip:

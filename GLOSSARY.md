@@ -7,8 +7,12 @@ A personal learning tool that shows, with synchronized animation and sound, how 
 ### Patterns
 
 **Accompaniment Pattern**:
-A fixed, style-named figure that the player's two hands repeat to accompany a chord (Alberti, stride, maqsoum, kabyle 6/8…). It has its own time signature and lasts 1, 2 or 4 bars; it is what the hands play, never what an arranger keyboard generates on its own.
+A style-named figure that the player's two hands repeat to accompany a chord (Alberti, stride, maqsoum, kabyle 6/8…). It has its own time signature; it is what the hands play, never what an arranger keyboard generates on its own. It is played in one of its **Variants**.
 _Avoid_: style (that is the arranger's automatic accompaniment), rhythm preset, comping
+
+**Variant**:
+One of the graded ways to play an **Accompaniment Pattern**, from its skeleton to its most ornate form. Every pattern has at least one; all the **Variants** of a pattern share its name, time signature and tempo. Each lasts 1, 2 or 4 bars, so an ornate **Variant** can keep its flourish for the end of a phrase.
+_Avoid_: level, difficulty, version, fill
 
 **Chord Role**:
 The place a note holds in the current chord (root, third, fifth, sixth, seventh, octave). An **Accompaniment Pattern** is written in **Chord Roles**, one line per hand, so that it fits any chord.
@@ -19,7 +23,7 @@ All the notes of an **Accompaniment Pattern** that are played at the same instan
 _Avoid_: step, event, hit
 
 **Dum / Tak**:
-The low and the sharp stroke of a hand-drum rhythm (maqsoum, kabyle 6/8…). On the keyboard a dum becomes a left-hand bass note and a tak a right-hand chord.
+The low and the sharp stroke of a hand-drum rhythm (maqsoum, kabyle 6/8…). On the keyboard a dum becomes a left-hand bass note and a tak a right-hand chord. A ka, the tak of the drummer's other hand, is a lighter tak and nothing more; a slap is an accented one.
 _Avoid_: doum, tek, kick/snare
 
 **Close Inversions**:
@@ -31,13 +35,13 @@ A group of **Accompaniment Patterns** that share a musical world (basics, ballad
 _Avoid_: category, genre, style
 
 **Backing Beat**:
-An optional drum loop heard behind an **Accompaniment Pattern** to situate it rhythmically. It is context for the ear, not something the player learns or plays.
+An optional drum loop heard behind an **Accompaniment Pattern** to situate it rhythmically. It is context for the ear, not something the player learns or plays. Under a **Dum / Tak** pattern it sounds the very strokes of the **Variant** being played.
 _Avoid_: drum pattern, style, rhythm
 
 ### Harmony
 
 **Chord Progression**:
-The short looping sequence of chords an **Accompaniment Pattern** is played over, one chord per bar, picked from a fixed list that also sets the mode (major, minor, Hijaz or Kurd), and transposed to the chosen key. The list includes single-chord entries, to study the gesture without chord changes.
+The short looping sequence of chords an **Accompaniment Pattern** is played over, one chord per bar (per two bars under a pattern in 2/4), picked from a fixed list that also sets the mode (major, minor, Hijaz, Kurd or Nahawand), and transposed to the chosen key. The list includes single-chord entries, to study the gesture without chord changes.
 _Avoid_: grid, chord chart, song
 
 **Hijaz**:
@@ -47,6 +51,10 @@ _Avoid_: oriental scale, Arabic scale, Phrygian dominant
 **Kurd**:
 The minor counterpart of **Hijaz**: a minor tonic chord, with the same major chord one semitone above it and minor chord one tone below it.
 _Avoid_: Phrygian, oriental minor
+
+**Nahawand**:
+The oriental minor mode: a minor tonic chord, a minor chord on the fourth degree and a major chord on the fifth.
+_Avoid_: harmonic minor, Ajam (that is plain major)
 
 ### Views
 

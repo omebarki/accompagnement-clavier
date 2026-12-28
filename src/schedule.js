@@ -2,6 +2,9 @@
 //
 // Time is counted in units: one unit is the note the meter counts (a quarter
 // in 4/4, an eighth in 6/8). `pulse` is how many units make one tempo beat.
+//
+// A pattern file lists its Variants. Everything below `inVariant` works on a
+// pattern taken in one Variant: the Variant's fields laid over the pattern's.
 
 import {
   KEYBOARD_HIGH,
@@ -20,6 +23,16 @@ export const ACCENTS = ["strong", "normal", "light"];
 const DRUMS = ["kick", "snare", "hat", "dum", "tak"];
 const EPSILON = 1e-6;
 
+/**
+ * The pattern as it is played in one of its Variants (the first one when the
+ * id is unknown): the Variant's bars, hands, Backing Beat and spoken strokes,
+ * over the pattern's name, meter and tempo.
+ */
+export function inVariant(pattern, variantId) {
+  const variant = pattern.variants.find((v) => v.id === variantId) ?? pattern.variants[0];
+  return { ...pattern, ...variant, id: pattern.id, name: pattern.name, variant: { id: variant.id, name: variant.name } };
+}
+
 export const unitsPerBar = (pattern) => pattern.meter.beats;
 export const pulseOf = (pattern) => pattern.meter.pulse ?? 1;
 export const secondsPerUnit = (pattern, bpm) => 60 / (bpm * pulseOf(pattern));
@@ -35,9 +48,38 @@ export function swingUnit(at, swing) {
 
 const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
 
+/** Bars each chord lasts: one, or two under a pattern in 2/4. */
+export const barsPerChord = (pattern) =>
+  (pattern.meter?.beats === 2 && pattern.meter?.unit === 4 ? 2 : 1);
+
 /** Bars before pattern and Chord Progression line up again. */
 export function loopBars(pattern, chordCount) {
-  return (pattern.bars * chordCount) / gcd(pattern.bars, chordCount);
+  const chordBars = chordCount * barsPerChord(pattern);
+  return (pattern.bars * chordBars) / gcd(pattern.bars, chordBars);
+}
+
+/** Which chord of the Chord Progression a bar is played on. */
+export function chordIndexAt(pattern, barIndex, chordCount) {
+  return Math.floor(barIndex / barsPerChord(pattern)) % chordCount;
+}
+
+/**
+ * Backing Beat strokes of one bar: [{ at, drum, accent }], `at` inside the
+ * bar. In the pattern, `beat` runs over all its bars and lists each drum's
+ * positions, as a number or as { at, accent }.
+ */
+export function beatHits(pattern, barIndex) {
+  const perBar = unitsPerBar(pattern);
+  const offset = (((barIndex % pattern.bars) + pattern.bars) % pattern.bars) * perBar;
+  const hits = [];
+  for (const [drum, positions] of Object.entries(pattern.beat ?? {})) {
+    for (const position of positions) {
+      const { at, accent = "normal" } = typeof position === "number" ? { at: position } : position;
+      if (at < offset - EPSILON || at >= offset + perBar - EPSILON) continue;
+      hits.push({ at: at - offset, drum, accent });
+    }
+  }
+  return hits.sort((a, b) => a.at - b.at);
 }
 
 /**
@@ -121,38 +163,65 @@ export function validatePattern(pattern) {
     fail("meter needs beats and unit");
     return problems;
   }
-  if (![1, 2, 4].includes(pattern.bars)) fail("bars must be 1, 2 or 4");
   if (!(pattern.tempo >= 40 && pattern.tempo <= 200)) fail("tempo must be between 40 and 200");
-  if (!SUBDIVISION_LABELS[pattern.subdivision ?? 1]) fail("subdivision must be 1, 2, 3 or 4");
+  if (!Array.isArray(pattern.variants) || !pattern.variants.length) {
+    fail("needs at least one Variant");
+    return problems;
+  }
+
+  const ids = new Set();
+  for (const variant of pattern.variants) {
+    for (const field of ["id", "name"]) {
+      if (typeof variant[field] !== "string" || !variant[field]) fail(`a Variant is missing its ${field}`);
+    }
+    if (ids.has(variant.id)) fail(`duplicate Variant ${variant.id}`);
+    ids.add(variant.id);
+    const played = inVariant(pattern, variant.id);
+    validateVariant(played, (message) => fail(`${variant.id ?? "?"}: ${message}`));
+  }
+  return problems;
+}
+
+/** Checks the pattern taken in one Variant. */
+function validateVariant(pattern, fail) {
+  let sound = true;
+  const report = (message) => { sound = false; fail(message); };
+
+  if (![1, 2, 4].includes(pattern.bars)) return report("bars must be 1, 2 or 4");
+  if (!SUBDIVISION_LABELS[pattern.subdivision ?? 1]) report("subdivision must be 1, 2, 3 or 4");
 
   const perBar = unitsPerBar(pattern);
   const length = perBar * pattern.bars;
-  if (!pattern.left?.length && !pattern.right?.length) fail("no notes in either hand");
+  if (!pattern.left?.length && !pattern.right?.length) report("no notes in either hand");
 
   for (const hand of ["left", "right"]) {
     for (const event of pattern[hand] ?? []) {
-      if (!(event.at >= 0 && event.at < length)) fail(`${hand} note at ${event.at} is outside the pattern`);
-      if (!(event.dur > 0)) fail(`${hand} note at ${event.at} has no duration`);
-      if (event.accent && !ACCENTS.includes(event.accent)) fail(`unknown accent ${event.accent}`);
+      if (!(event.at >= 0 && event.at < length)) report(`${hand} note at ${event.at} is outside the pattern`);
+      if (!(event.dur > 0)) report(`${hand} note at ${event.at} has no duration`);
+      if (event.accent && !ACCENTS.includes(event.accent)) report(`unknown accent ${event.accent}`);
       if (event.roles === "chord") continue;
       if (!Array.isArray(event.roles) || !event.roles.length) {
-        fail(`${hand} note at ${event.at} has no roles`);
+        report(`${hand} note at ${event.at} has no roles`);
         continue;
       }
       for (const role of event.roles) {
-        try { parseRole(role); } catch (error) { fail(error.message); }
+        try { parseRole(role); } catch (error) { report(error.message); }
       }
     }
   }
 
   for (const [drum, positions] of Object.entries(pattern.beat ?? {})) {
-    if (!DRUMS.includes(drum)) fail(`unknown drum ${drum}`);
-    for (const at of positions) if (!(at >= 0 && at < perBar)) fail(`${drum} at ${at} is outside the bar`);
+    if (!DRUMS.includes(drum)) report(`unknown drum ${drum}`);
+    for (const position of positions) {
+      const { at, accent } = typeof position === "number" ? { at: position } : position;
+      if (!(at >= 0 && at < length)) report(`${drum} at ${at} is outside the pattern`);
+      if (accent && !ACCENTS.includes(accent)) report(`unknown accent ${accent}`);
+    }
   }
-  const slotCount = perBar * (pattern.subdivision ?? 1);
-  if (pattern.spoken && pattern.spoken.length !== slotCount) fail(`spoken needs ${slotCount} entries`);
+  const slotCount = length * (pattern.subdivision ?? 1);
+  if (pattern.spoken && pattern.spoken.length !== slotCount) report(`spoken needs ${slotCount} entries`);
 
-  if (problems.length) return problems;
+  if (!sound) return;
 
   // The hands must stay on the keyboard and off each other, on every chord.
   const seen = new Set();
@@ -177,5 +246,4 @@ export function validatePattern(pattern) {
       }
     }
   }
-  return problems;
 }

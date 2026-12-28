@@ -60,3 +60,19 @@ test("Kurd: a minor tonic chord, the major chord a semitone above, the minor cho
   assert.deepEqual(names(chordsFor(kurd, 6)), ["F♯m", "G", "Em", "F♯m"]);
   assert.deepEqual(keyLabel(2, "kurd"), { fr: "Ré kurd", en: "D Kurd", short: "Dm" });
 });
+
+test("Hijaz and Kurd each have a second progression", () => {
+  assert.deepEqual(names(chordsFor(progressionById("hijaz-iv"), 2)), ["D", "Gm", "Cm", "D"]);
+  assert.equal(progressionById("hijaz-iv").mode, "hijaz");
+  assert.deepEqual(names(chordsFor(progressionById("kurd-descente"), 2)), ["Dm", "Cm", "B♭", "E♭"]);
+  assert.equal(progressionById("kurd-descente").mode, "kurd");
+});
+
+test("Nahawand: a minor tonic chord, a minor chord on the fourth degree, a major one on the fifth", () => {
+  const nahawand = progressionById("nahawand");
+  assert.deepEqual(names(chordsFor(nahawand, 2)), ["Dm", "Gm", "A", "Dm"]);
+  assert.deepEqual(names(chordsFor(nahawand, 0)), ["Cm", "Fm", "G", "Cm"]);
+  assert.deepEqual(names(chordsFor(nahawand, 4)), ["Em", "Am", "B", "Em"]);
+  assert.equal(keyUsesFlats(2, "nahawand"), true);
+  assert.deepEqual(keyLabel(2, "nahawand"), { fr: "Ré nahawand", en: "D Nahawand", short: "Dm" });
+});

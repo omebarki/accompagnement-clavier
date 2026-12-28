@@ -16,6 +16,11 @@ Puis ouvrir l'adresse affichée. L'appli ne s'ouvre pas au double-clic : voir
 Raccourcis : espace pour lecture/pause, flèches gauche et droite pour avancer
 frappe par frappe.
 
+Un pattern qui a plusieurs variantes (Squelette, Rempli, Orné pour les rythmes
+orientaux) les propose à côté de son nom. Changer de variante garde le tempo,
+la grille et la tonalité, et chaque pattern se rouvre sur la dernière variante
+travaillée.
+
 ## Tester
 
 ```sh
@@ -27,6 +32,19 @@ node --test
 Créer un fichier dans `src/patterns/` sur le modèle de `basse-accord.js`, puis
 l'ajouter à la liste dans `src/patterns/index.js`. Les tests vérifient que le
 pattern reste sur le clavier dans toutes les tonalités.
+
+Un pattern liste ses variantes dans `variants` : chacune a son `id`, son `name`,
+sa durée `bars` (1, 2 ou 4 mesures), ses deux mains et, si l'on veut, sa
+batterie `beat`, écrite sur toute sa durée.
+
+Un rythme de derbouka s'écrit plus court, sur le modèle de `maqsoum.js` : une
+chaîne par mesure, un caractère par double croche, par exemple
+`"D-T-tkT-D-tkT-tk"` (`D` dum, `T` tak, `t` et `k` tak et ka légers, `S` slap,
+`-` rien). Les deux mains, la batterie et les frappes dites en découlent ;
+`movingBass` envoie à la quinte les dums qui ne sont pas sur le premier temps.
+Le détail est en tête de `src/patterns/strokes.js`.
+
+Sous un pattern à 2/4, chaque accord de la grille dure deux mesures.
 
 Un pattern peut nommer une grille d'accords avec `progression` (par exemple
 `"hijaz"` pour le maqsoum) : elle est sélectionnée en même temps que lui. Sans

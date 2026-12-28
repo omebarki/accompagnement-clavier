@@ -116,6 +116,8 @@ export function createBarGrid(root, { onMute }) {
         if (!word) return;
         const label = el("span", "word", word);
         label.dataset.stroke = word.toLowerCase();
+        // A stroke written without a capital is a light one.
+        if (word === word.toLowerCase()) label.dataset.light = "";
         label.style.left = percent(slot.at, total);
         spoken.append(label);
       });

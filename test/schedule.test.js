@@ -4,7 +4,11 @@ import { FAMILIES, PATTERNS, patternById } from "../src/patterns/index.js";
 import { PROGRESSIONS } from "../src/progression.js";
 import {
   barNotes,
+  barsPerChord,
+  beatHits,
+  chordIndexAt,
   countSlots,
+  inVariant,
   loopBars,
   metronomeClicks,
   secondsPerUnit,
@@ -23,6 +27,16 @@ const base = {
   meter: { beats: 4, unit: 4, pulse: 1 }, bars: 1, subdivision: 2, tempo: 90,
 };
 const sixEight = { ...base, meter: { beats: 6, unit: 8, pulse: 3 }, subdivision: 1 };
+const twoFour = { ...base, meter: { beats: 2, unit: 4, pulse: 1 } };
+
+/** A pattern file with a single Variant made of these fields. */
+function file({ bars = 1, subdivision = 2, left, right, beat, spoken, ...rest }) {
+  const { bars: _bars, subdivision: _subdivision, ...meta } = base;
+  return { ...meta, ...rest, variants: [{ id: "only", name: "Only", bars, subdivision, left, right, beat, spoken }] };
+}
+
+/** A registered pattern, in its first Variant or in the one named. */
+const played = (id, variantId) => inVariant(patternById(id), variantId);
 
 test("a unit lasts one counted note; the tempo counts pulses", () => {
   assert.equal(unitsPerBar(base), 4);
@@ -39,7 +53,7 @@ test("swing delays the off-beat to the last third of the beat", () => {
 });
 
 test("a bar's notes carry hand, role and pitch for the current chord", () => {
-  const notes = barNotes(patternById("basse-accord"), 0, C, rootPosition(C));
+  const notes = barNotes(played("basse-accord"), 0, C, rootPosition(C));
   assert.deepEqual(
     notes.map((n) => [n.at, n.hand, n.role, n.pitch]),
     [
@@ -54,12 +68,12 @@ test("a bar's notes carry hand, role and pitch for the current chord", () => {
 });
 
 test("\"chord\" grows to four notes on a seventh chord", () => {
-  const notes = barNotes(patternById("basse-accord"), 0, G7, rootPosition(G7));
+  const notes = barNotes(played("basse-accord"), 0, G7, rootPosition(G7));
   assert.deepEqual(notes.filter((n) => n.at === 1).map((n) => n.pitch), [67, 71, 74, 77]);
 });
 
 test("the Alberti bass rolls low, high, middle, high in the left hand only", () => {
-  const notes = barNotes(patternById("alberti"), 0, C, rootPosition(C));
+  const notes = barNotes(played("alberti"), 0, C, rootPosition(C));
   assert.deepEqual(notes.map((n) => n.pitch), [48, 55, 52, 55, 48, 55, 52, 55]);
   assert.ok(notes.every((n) => n.hand === "left"));
 });
@@ -84,7 +98,7 @@ test("swung notes play late and keep their written position", () => {
 });
 
 test("a Strike gathers the notes both hands play at the same instant", () => {
-  const strikes = strikesOf(barNotes(patternById("maqsoum"), 0, C, rootPosition(C)));
+  const strikes = strikesOf(barNotes(played("maqsoum"), 0, C, rootPosition(C)));
   assert.deepEqual(strikes.map((s) => s.at), [0, 0.5, 1.5, 2, 3]);
   assert.deepEqual(strikes[0].notes.map((n) => n.pitch), [36, 48]);
   assert.deepEqual(strikes[1].notes.map((n) => n.hand), ["right", "right", "right"]);
@@ -104,6 +118,44 @@ test("pattern and progression loop on their common multiple", () => {
   assert.equal(loopBars({ bars: 2 }, 3), 6);
 });
 
+test("under a pattern in 2/4 each chord lasts two bars", () => {
+  assert.equal(barsPerChord(base), 1);
+  assert.equal(barsPerChord(sixEight), 1);
+  assert.equal(barsPerChord(twoFour), 2);
+  assert.deepEqual([0, 1, 2, 3, 4].map((bar) => chordIndexAt(base, bar, 4)), [0, 1, 2, 3, 0]);
+  assert.deepEqual([0, 1, 2, 3, 7, 8].map((bar) => chordIndexAt(twoFour, bar, 4)), [0, 0, 1, 1, 3, 0]);
+  assert.equal(loopBars({ ...twoFour, bars: 1 }, 4), 8);
+  assert.equal(loopBars({ ...twoFour, bars: 2 }, 4), 8);
+  assert.equal(loopBars({ ...twoFour, bars: 4 }, 1), 4);
+});
+
+test("a pattern is played in one of its Variants, the first one by default", () => {
+  const pattern = file({ left: [{ at: 0, dur: 1, roles: ["root"] }], right: [] });
+  pattern.variants.push({ id: "busy", name: "Busy", bars: 2, subdivision: 4, left: [], right: [{ at: 4, dur: 1, roles: "chord" }] });
+  const first = inVariant(pattern, undefined);
+  assert.deepEqual(first.variant, { id: "only", name: "Only" });
+  assert.equal(first.bars, 1);
+  assert.equal(inVariant(pattern, "gone").variant.id, "only");
+  const busy = inVariant(pattern, "busy");
+  assert.deepEqual([busy.id, busy.name, busy.tempo, busy.bars, busy.subdivision], ["fixture", "Fixture", 90, 2, 4]);
+  assert.equal(busy.variants.length, 2);
+  assert.deepEqual(barNotes(busy, 1, C, rootPosition(C)).map((n) => n.at), [0, 0, 0]);
+});
+
+test("the Backing Beat runs over every bar of the Variant, with its accents", () => {
+  const twoBars = { ...base, bars: 2, beat: { dum: [{ at: 0, accent: "strong" }, 6], tak: [1.5, { at: 4.25, accent: "light" }] } };
+  assert.deepEqual(beatHits(twoBars, 0), [
+    { at: 0, drum: "dum", accent: "strong" },
+    { at: 1.5, drum: "tak", accent: "normal" },
+  ]);
+  assert.deepEqual(beatHits(twoBars, 1), [
+    { at: 0.25, drum: "tak", accent: "light" },
+    { at: 2, drum: "dum", accent: "normal" },
+  ]);
+  assert.deepEqual(beatHits(twoBars, 2), beatHits(twoBars, 0));
+  assert.deepEqual(beatHits(base, 0), []);
+});
+
 test("the count is spoken in French, one slot per subdivision", () => {
   assert.deepEqual(countSlots(base).map((s) => s.label), ["1", "et", "2", "et", "3", "et", "4", "et"]);
   assert.deepEqual(countSlots(sixEight).map((s) => s.label), ["1", "2", "3", "4", "5", "6"]);
@@ -116,18 +168,37 @@ test("the metronome clicks once per pulse", () => {
 });
 
 test("validation catches a pattern that leaves the keyboard or crosses hands", () => {
-  const tooLow = { ...base, left: [{ at: 0, dur: 1, roles: ["root-"] }], right: [] };
-  assert.match(validatePattern(tooLow).join("\n"), /leaves the keyboard/);
-  const crossed = {
-    ...base, register: { left: 2 },
+  const sound = file({ left: [{ at: 0, dur: 1, roles: ["root"] }], right: [] });
+  assert.deepEqual(validatePattern(sound), []);
+  const tooLow = file({ left: [{ at: 0, dur: 1, roles: ["root-"] }], right: [] });
+  assert.match(validatePattern(tooLow).join("\n"), /only: left root- leaves the keyboard/);
+  const crossed = file({
+    register: { left: 2 },
     left: [{ at: 0, dur: 1, roles: ["root"] }],
     right: [{ at: 0, dur: 1, roles: "chord" }],
-  };
+  });
   assert.match(validatePattern(crossed).join("\n"), /same key/);
-  const outside = { ...base, left: [{ at: 4, dur: 1, roles: ["root"] }], right: [] };
+  const outside = file({ left: [{ at: 4, dur: 1, roles: ["root"] }], right: [] });
   assert.match(validatePattern(outside).join("\n"), /outside the pattern/);
-  const unknown = { ...base, left: [{ at: 0, dur: 1, roles: ["ninth"] }], right: [] };
+  const unknown = file({ left: [{ at: 0, dur: 1, roles: ["ninth"] }], right: [] });
   assert.match(validatePattern(unknown).join("\n"), /Unknown Chord Role/);
+});
+
+test("validation checks every Variant, its Backing Beat and its spoken strokes", () => {
+  const left = [{ at: 0, dur: 1, roles: ["root"] }];
+  assert.match(validatePattern({ ...file({ left }), variants: [] }).join("\n"), /at least one Variant/);
+  const twice = file({ left, right: [] });
+  twice.variants.push({ ...twice.variants[0] });
+  assert.match(validatePattern(twice).join("\n"), /duplicate Variant only/);
+  const second = file({ left, right: [] });
+  second.variants.push({ id: "empty", name: "Empty", bars: 1, left: [], right: [] });
+  assert.match(validatePattern(second).join("\n"), /empty: no notes in either hand/);
+  const lateBeat = file({ left, right: [], beat: { dum: [4] } });
+  assert.match(validatePattern(lateBeat).join("\n"), /dum at 4 is outside the pattern/);
+  const twoBarBeat = file({ bars: 2, left, right: [], beat: { dum: [4, { at: 6, accent: "light" }] } });
+  assert.deepEqual(validatePattern(twoBarBeat), []);
+  const shortSpoken = file({ bars: 2, left, right: [], spoken: ["Dum", "", "", "", "", "", "", ""] });
+  assert.match(validatePattern(shortSpoken).join("\n"), /spoken needs 16 entries/);
 });
 
 test("every registered pattern is sound", () => {

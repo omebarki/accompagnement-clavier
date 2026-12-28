@@ -38,11 +38,32 @@ export const PROGRESSIONS = [
     steps: [step("I", 0, "maj"), step("♭II", 1, "maj"), step("I", 0, "maj"), step("♭vii", 10, "min")],
   },
   {
+    // The same colour, with the minor chord on the fourth degree.
+    id: "hijaz-iv",
+    name: "Hijaz : I – iv – ♭vii – I",
+    mode: "hijaz",
+    steps: [step("I", 0, "maj"), step("iv", 5, "min"), step("♭vii", 10, "min"), step("I", 0, "maj")],
+  },
+  {
     // Kurd colour: the same semitone above the tonic, on a minor tonic chord.
     id: "kurd",
     name: "Kurd : i – ♭II – ♭vii – i",
     mode: "kurd",
     steps: [step("i", 0, "min"), step("♭II", 1, "maj"), step("♭vii", 10, "min"), step("i", 0, "min")],
+  },
+  {
+    // Kurd again, stepping down to the chord one semitone above the tonic.
+    id: "kurd-descente",
+    name: "Kurd : i – ♭vii – ♭VI – ♭II",
+    mode: "kurd",
+    steps: [step("i", 0, "min"), step("♭vii", 10, "min"), step("♭VI", 8, "maj"), step("♭II", 1, "maj")],
+  },
+  {
+    // Nahawand colour: a minor tonic chord, answered by a major chord on the fifth degree.
+    id: "nahawand",
+    name: "Nahawand : i – iv – V – i",
+    mode: "nahawand",
+    steps: [step("i", 0, "min"), step("iv", 5, "min"), step("V", 7, "maj"), step("i", 0, "min")],
   },
   // A single chord, to study the gesture without chord changes.
   { id: "un-accord-majeur", name: "Un seul accord majeur", mode: "major", steps: [step("I", 0, "maj")] },
@@ -62,17 +83,18 @@ const MODE_NAMES = {
   minor: { fr: "mineur", en: "minor" },
   hijaz: { fr: "hijaz", en: "Hijaz" },
   kurd: { fr: "kurd", en: "Kurd" },
+  nahawand: { fr: "nahawand", en: "Nahawand" },
 };
 
 // Modes whose tonic chord is minor.
-const MINOR_TONIC_MODES = new Set(["minor", "kurd"]);
+const MINOR_TONIC_MODES = new Set(["minor", "kurd", "nahawand"]);
 
 // Semitones from the tonic up to the major key that shares the mode's notes.
-const RELATIVE_MAJOR = { major: 0, minor: 3, kurd: 8 };
+const RELATIVE_MAJOR = { major: 0, minor: 3, kurd: 8, nahawand: 3 };
 
 /**
- * Whether a key is spelled with flats. A minor or Kurd key follows the major
- * key that shares its notes. A Hijaz key takes flats whenever its tonic allows, so the chord one semitone
+ * Whether a key is spelled with flats. A minor, Nahawand or Kurd key follows
+ * the major key that shares its notes. A Hijaz key takes flats whenever its tonic allows, so the chord one semitone
  * above the tonic reads as a flat (Ré, Mi♭), not as a sharp.
  */
 export function keyUsesFlats(tonic, mode) {

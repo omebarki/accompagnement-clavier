@@ -6,7 +6,10 @@ import { FAMILIES, PATTERNS, patternById } from "./patterns/index.js";
 import { chordsFor, progressionById } from "./progression.js";
 import {
   barNotes,
+  beatHits,
+  chordIndexAt,
   countSlots,
+  inVariant,
   loopBars,
   metronomeClicks,
   pulseOf,
@@ -24,6 +27,7 @@ const STORAGE_KEY = "accompagnement-clavier";
 const PIANO_URL = "assets/acoustic_grand_piano-mp3.js";
 const VELOCITY = { strong: 1, normal: 0.8, light: 0.58 };
 const HAND_LEVEL = { left: 0.95, right: 0.82 };
+const DRUM_GAIN = { strong: 1.2, normal: 1, light: 0.5 };
 const MIN_TEMPO = 40;
 const MAX_TEMPO = 200;
 
@@ -35,6 +39,8 @@ function loadState() {
     bpm: PATTERNS[0].tempo,
     tonic: 0,
     progressionId: "pop",
+    // The Variant last worked on, for each pattern: { patternId: variantId }.
+    variants: {},
     close: false,
     metronome: false,
     beat: false,
@@ -45,6 +51,7 @@ function loadState() {
     const state = { ...defaults, ...saved };
     state.patternId = patternById(state.patternId).id;
     state.progressionId = progressionById(state.progressionId).id;
+    state.variants = { ...saved.variants };
     state.tonic = ((Number(state.tonic) % 12) + 12) % 12 || 0;
     state.bpm = Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, Math.round(Number(state.bpm)) || defaults.bpm));
     state.muted = { ...defaults.muted };
@@ -66,7 +73,8 @@ const state = loadState();
 
 /** Everything that follows from the settings; rebuilt whenever they change. */
 function derive() {
-  const pattern = patternById(state.patternId);
+  // The pattern in the Variant last worked on: its first one, the first time.
+  const pattern = inVariant(patternById(state.patternId), state.variants[state.patternId]);
   const progression = progressionById(state.progressionId);
   const chords = chordsFor(progression, state.tonic);
   return {
@@ -86,7 +94,7 @@ let derived = derive();
 /** One bar as it is played on its chord, from a snapshot of the settings. */
 function computeBar(d, barIndex) {
   const index = ((barIndex % d.loop) + d.loop) % d.loop;
-  const chordIndex = index % d.chords.length;
+  const chordIndex = chordIndexAt(d.pattern, index, d.chords.length);
   const notes = barNotes(d.pattern, index, d.chords[chordIndex], d.positions[chordIndex]);
   return { d, index, chordIndex, notes, strikes: strikesOf(notes) };
 }
@@ -107,7 +115,7 @@ function gridView(bar) {
   }
   return {
     // Roles, not pitches: the grid only changes when the figure itself does.
-    key: `${d.pattern.id}|${notes.map((n) => `${n.hand[0]}${n.role}@${n.at}`).join(",")}`,
+    key: `${d.pattern.id}|${d.pattern.variant.id}|${notes.map((n) => `${n.hand[0]}${n.role}@${n.at}`).join(",")}`,
     total: d.perBar * d.pattern.bars,
     perBar: d.perBar,
     pulse: pulseOf(d.pattern),
@@ -171,10 +179,8 @@ function planBar(barIndex) {
   for (const click of metronomeClicks(d.pattern)) {
     events.push({ at: click.at, fire: (time) => state.metronome && drums.click(time, click.strong) });
   }
-  for (const [drum, positions] of Object.entries(d.pattern.beat ?? {})) {
-    for (const at of positions) {
-      events.push({ at, fire: (time) => state.beat && drums[drum](time) });
-    }
+  for (const hit of beatHits(d.pattern, bar.index)) {
+    events.push({ at: hit.at, fire: (time) => state.beat && drums[hit.drum](time, DRUM_GAIN[hit.accent]) });
   }
   events.sort((a, b) => a.at - b.at);
   return { upb: d.perBar, pulse: pulseOf(d.pattern), events, bar, countIn: false };
@@ -207,6 +213,8 @@ const controls = createControls({
       // A pattern brings its advised tempo, and its Chord Progression when it names one.
       change({ patternId: id, bpm: tempo, ...(progression && { progressionId: progression }) });
     },
+    // Tempo, Chord Progression and key stay as they are.
+    onVariant: (id) => change({ variants: { ...state.variants, [state.patternId]: id } }),
     onPlay: () => (transport.playing ? pause() : play()),
     onStep: (direction) => step(direction),
     onTempo: (bpm) => change({ bpm }),
@@ -275,10 +283,12 @@ function frame() {
 const RESTARTS = ["patternId", "progressionId", "tonic", "close"];
 
 function change(patch) {
-  const restart = RESTARTS.some((name) => name in patch && patch[name] !== state[name]);
+  const variantBefore = derived.pattern.variant.id;
+  let restart = RESTARTS.some((name) => name in patch && patch[name] !== state[name]);
   Object.assign(state, patch);
   saveState();
   derived = derive();
+  restart ||= derived.pattern.variant.id !== variantBefore;
   transport.setBpm(state.bpm);
   syncControls();
   if (transport.playing) return; // the next bar picks the change up

@@ -25,7 +25,7 @@ function handsSentence(pattern) {
 
 /**
  * @param handlers {
- *   onPattern(id), onPlay(), onStep(direction), onTempo(bpm), onTempoReset(),
+ *   onPattern(id), onVariant(id), onPlay(), onStep(direction), onTempo(bpm), onTempoReset(),
  *   onToggle(name), onProgression(id), onTonic(pc) }
  */
 export function createControls({ patterns, families, handlers }) {
@@ -77,6 +77,29 @@ export function createControls({ patterns, families, handlers }) {
     event.preventDefault();
   });
 
+  const variants = $("variants");
+  let variantsOf = null;
+  let variantButtons = new Map();
+
+  /** One button per Variant of the pattern; nothing to choose when it has one. */
+  function syncVariants(pattern) {
+    if (pattern.id !== variantsOf) {
+      variantsOf = pattern.id;
+      variantButtons = new Map();
+      for (const variant of pattern.variants) {
+        const button = el("button", "variant", variant.name);
+        button.type = "button";
+        button.addEventListener("click", () => handlers.onVariant(variant.id));
+        variantButtons.set(variant.id, button);
+      }
+      variants.replaceChildren(...variantButtons.values());
+      variants.hidden = pattern.variants.length < 2;
+    }
+    for (const [id, button] of variantButtons) {
+      button.setAttribute("aria-pressed", String(id === pattern.variant.id));
+    }
+  }
+
   let tonicMode = null;
 
   /** Reflect the settings in the commands. */
@@ -84,6 +107,7 @@ export function createControls({ patterns, families, handlers }) {
     for (const [id, button] of patternButtons) {
       button.setAttribute("aria-current", id === state.patternId ? "true" : "false");
     }
+    syncVariants(pattern);
     progression.value = state.progressionId;
     if (mode !== tonicMode) {
       tonicMode = mode;
@@ -106,10 +130,11 @@ export function createControls({ patterns, families, handlers }) {
 
   let sheetId = null;
 
-  /** Show a pattern's name, signature and text. */
+  /** Show a pattern's name, signature and text, in its current Variant. */
   function showPattern(pattern) {
-    if (pattern.id === sheetId) return;
-    sheetId = pattern.id;
+    const id = `${pattern.id}/${pattern.variant.id}`;
+    if (id === sheetId) return;
+    sheetId = id;
     $("signature").replaceChildren(
       el("span", "", String(pattern.meter.beats)),
       el("span", "", String(pattern.meter.unit)),

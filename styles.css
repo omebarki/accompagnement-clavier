@@ -141,6 +141,14 @@ select {
   letter-spacing: -0.005em;
 }
 
+/* The Variants of the pattern, from its skeleton to its most ornate form. */
+.variants { display: flex; }
+.variants[hidden] { display: none; }
+.variant { border-radius: 0; margin-left: -1.5px; }
+.variant:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.variant:last-child { border-radius: 0 8px 8px 0; }
+.variant:hover, .variant[aria-pressed="true"] { position: relative; }
+
 .chord-strip { display: flex; gap: 6px; margin-left: auto; }
 
 .chord {
@@ -165,7 +173,7 @@ select {
   align-items: flex-start;
 }
 
-#progression { width: 200px; }
+#progression { width: 240px; }
 
 .about { flex: 1 1 340px; font-size: 15px; }
 .about:not([open]) { flex: 0 0 auto; margin-left: auto; }
@@ -265,7 +273,9 @@ select {
 
 .word { color: var(--mute); font-size: 14px; }
 .word[data-stroke="dum"] { color: var(--left); font-weight: 600; }
-.word[data-stroke="tak"] { color: var(--right); }
+.word[data-stroke="tak"], .word[data-stroke="ka"] { color: var(--right); }
+.word[data-stroke="slap"] { color: var(--right); font-weight: 600; }
+.word[data-light] { font-size: 12px; opacity: 0.75; }
 
 .overlay {
   position: absolute;
