@@ -139,6 +139,29 @@ test("the boogie bass rolls in broken octaves and leaves the right hand free", (
   assert.equal(down.at(-1).role, "approach");
 });
 
+test("the stride left hand leaps from a tenth in the bass to the chord, an octave up", () => {
+  const Am7 = { root: 9, quality: "min7" };
+  const notes = barNotes(played("stride", "rempli"), 0, Am7, rootPosition(Am7));
+  assert.deepEqual(strikesOf(notes).map((s) => s.notes.map((n) => n.pitch)), [
+    [45, 60], [57, 60, 64, 67], [52], [57, 60, 64, 67],
+  ]);
+  assert.ok(notes.every((n) => n.hand === "left"));
+});
+
+test("the walking bass reaches every next root by a semitone", () => {
+  const anatole = [{ root: 0, quality: "maj7" }, { root: 9, quality: "min7" }, { root: 2, quality: "min7" }, { root: 7, quality: "dom7" }];
+  const walking = played("walking-bass", "orne");
+  assert.equal(loopBars(walking, anatole.length), 4);
+  for (let bar = 0; bar < 4; bar++) {
+    const chord = anatole[bar];
+    const next = anatole[(bar + 1) % 4];
+    const left = barNotes(walking, bar, chord, rootPosition(chord), { chord: next, position: rootPosition(next) })
+      .filter((n) => n.hand === "left");
+    assert.equal(left.at(-1).role, "approach");
+    assert.equal(Math.abs(left.at(-1).pitch - (36 + next.root)), 1, `bar ${bar + 1}`);
+  }
+});
+
 test("under a pattern in 2/4 each chord lasts two bars", () => {
   assert.equal(barsPerChord(base), 1);
   assert.equal(barsPerChord(sixEight), 1);

@@ -44,6 +44,11 @@ test("the classical cadence carries its seventh on the fifth degree", () => {
   assert.deepEqual(names(chordsFor(progressionById("cadence"), 0)), ["C", "F", "G7", "C"]);
 });
 
+test("the anatole turns round the key in seventh chords", () => {
+  assert.deepEqual(names(chordsFor(progressionById("anatole"), 0)), ["Cmaj7", "Am7", "Dm7", "G7"]);
+  assert.deepEqual(names(chordsFor(progressionById("anatole"), 10)), ["B♭maj7", "Gm7", "Cm7", "F7"]);
+});
+
 test("a single chord is the tonic chord of its mode", () => {
   assert.deepEqual(names(chordsFor(progressionById("un-accord-majeur"), 7)), ["G"]);
   assert.deepEqual(names(chordsFor(progressionById("un-accord-mineur"), 9)), ["Am"]);

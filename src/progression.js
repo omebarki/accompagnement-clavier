@@ -43,6 +43,13 @@ export const PROGRESSIONS = [
     ],
   },
   {
+    // The jazz turnaround French musicians call the anatole, in seventh chords.
+    id: "anatole",
+    name: "Anatole : I – vi – ii – V",
+    mode: "major",
+    steps: [step("Imaj7", 0, "maj7"), step("vi7", 9, "min7"), step("ii7", 2, "min7"), step("V7", 7, "dom7")],
+  },
+  {
     id: "andalouse",
     name: "i – VII – VI – V",
     mode: "minor",
