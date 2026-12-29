@@ -32,6 +32,17 @@ export const PROGRESSIONS = [
     steps: [step("I", 0, "maj"), step("IV", 5, "maj"), step("V7", 7, "dom7"), step("I", 0, "maj")],
   },
   {
+    // The twelve-bar blues, every chord a seventh, with the early move to the IV.
+    id: "blues",
+    name: "Blues de 12 mesures",
+    mode: "major",
+    steps: [
+      step("I7", 0, "dom7"), step("IV7", 5, "dom7"), step("I7", 0, "dom7"), step("I7", 0, "dom7"),
+      step("IV7", 5, "dom7"), step("IV7", 5, "dom7"), step("I7", 0, "dom7"), step("I7", 0, "dom7"),
+      step("V7", 7, "dom7"), step("IV7", 5, "dom7"), step("I7", 0, "dom7"), step("V7", 7, "dom7"),
+    ],
+  },
+  {
     id: "andalouse",
     name: "i – VII – VI – V",
     mode: "minor",

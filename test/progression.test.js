@@ -26,10 +26,18 @@ test("i – VII – i – VII goes back and forth between two chords", () => {
   assert.deepEqual(names(chordsFor(progressionById("i-vii"), 9)), ["Am", "G", "Am", "G"]);
 });
 
-test("a progression loops over four bars, or stays on a single chord", () => {
+test("a progression loops over four bars, or stays on a single chord; the blues takes twelve", () => {
   for (const progression of PROGRESSIONS) {
-    assert.ok([1, 4].includes(chordsFor(progression, 0).length), progression.id);
+    const bars = progression.id === "blues" ? 12 : [1, 4];
+    assert.ok([bars].flat().includes(chordsFor(progression, 0).length), progression.id);
   }
+});
+
+test("the twelve-bar blues is made of three seventh chords", () => {
+  const blues = chordsFor(progressionById("blues"), 0);
+  assert.deepEqual(names(blues), ["C7", "F7", "C7", "C7", "F7", "F7", "C7", "C7", "G7", "F7", "C7", "G7"]);
+  assert.deepEqual(blues.map((c) => c.roman).slice(8), ["V7", "IV7", "I7", "V7"]);
+  assert.deepEqual(names(chordsFor(progressionById("blues"), 5)).slice(0, 2), ["F7", "B♭7"]);
 });
 
 test("the classical cadence carries its seventh on the fifth degree", () => {

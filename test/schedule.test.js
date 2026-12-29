@@ -119,6 +119,26 @@ test("pattern and progression loop on their common multiple", () => {
   assert.equal(loopBars({ bars: 2 }, 3), 6);
 });
 
+test("a Variant of two or four bars comes round three or six times in a twelve-bar blues", () => {
+  assert.equal(loopBars({ bars: 1 }, 12), 12);
+  assert.equal(loopBars({ bars: 2 }, 12), 12);
+  assert.equal(loopBars({ bars: 4 }, 12), 12);
+  assert.deepEqual([0, 1, 11, 12].map((bar) => chordIndexAt(base, bar, 12)), [0, 1, 11, 0]);
+});
+
+test("the boogie bass rolls in broken octaves and leaves the right hand free", () => {
+  const C7 = { root: 0, quality: "dom7" };
+  const F7 = { root: 5, quality: "dom7" };
+  const boogie = played("boogie-woogie", "orne");
+  assert.equal(boogie.swing, true);
+  const up = barNotes(boogie, 0, C7, rootPosition(C7));
+  assert.deepEqual(up.map((n) => n.pitch), [36, 48, 40, 52, 43, 55, 45, 57]);
+  assert.ok(up.every((n) => n.hand === "left"));
+  const down = barNotes(boogie, 1, C7, rootPosition(C7), { chord: F7, position: rootPosition(F7) });
+  assert.deepEqual(down.map((n) => n.pitch), [36, 48, 46, 58, 45, 57, 43, 40], "down from the seventh, then a semitone under F");
+  assert.equal(down.at(-1).role, "approach");
+});
+
 test("under a pattern in 2/4 each chord lasts two bars", () => {
   assert.equal(barsPerChord(base), 1);
   assert.equal(barsPerChord(sixEight), 1);
