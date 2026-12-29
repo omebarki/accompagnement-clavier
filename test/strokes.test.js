@@ -6,7 +6,7 @@ import { barNotes, beatHits, inVariant, strikesOf } from "../src/schedule.js";
 import { rootPosition } from "../src/theory.js";
 
 const C = { root: 0, quality: "maj" };
-const DUM_TAK = ["maqsoum", "baladi", "saidi", "wahda", "malfouf", "ayoub", "masmoudi-kabir", "rai", "alaoui", "berouali", "goubahi", "rumba"];
+const DUM_TAK = ["maqsoum", "baladi", "saidi", "wahda", "malfouf", "ayoub", "masmoudi-kabir", "rai", "alaoui", "berouali", "goubahi", "kabyle-6-8", "kabyle-2-4", "kabyle-4-4", "rumba"];
 
 test("a dum is root + octave in the left hand, a tak the chord in the right", () => {
   const variant = strokeVariant({ id: "v", name: "V", bars: ["D-T---T-D---T---"] });
@@ -136,6 +136,11 @@ test("the skeletons are the ones the reference sources give", () => {
   // the skeleton keeps the two accents and the dum.
   assert.equal(strokes("berouali"), "T-----T-D---");
   assert.deepEqual(inVariant(patternById("berouali"), "rempli").spoken, ["Tak", "ka", "tak", "Tak", "Dum", ""]);
+  // No written source for the Kabyle rhythms: the skeletons were proposed
+  // from memory and are the user's to confirm or correct by ear.
+  assert.equal(strokes("kabyle-6-8"), "D-T-T-D-T---");
+  assert.deepEqual(inVariant(patternById("kabyle-2-4"), "squelette").spoken, ["Dum", "", "Tak", "ka", "Dum", "", "Tak", ""]);
+  assert.equal(strokes("kabyle-4-4"), "D---T-D-D---T---");
 });
 
 test("only the dum/tak patterns carry spoken strokes", () => {

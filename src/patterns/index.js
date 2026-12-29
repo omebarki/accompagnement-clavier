@@ -8,6 +8,9 @@ import baladi from "./baladi.js";
 import basseAccord from "./basse-accord.js";
 import berouali from "./berouali.js";
 import goubahi from "./goubahi.js";
+import kabyle24 from "./kabyle-2-4.js";
+import kabyle44 from "./kabyle-4-4.js";
+import kabyle68 from "./kabyle-6-8.js";
 import malfouf from "./malfouf.js";
 import maqsoum from "./maqsoum.js";
 import masmoudiKabir from "./masmoudi-kabir.js";
@@ -26,7 +29,7 @@ export const FAMILIES = [
 export const PATTERNS = [
   basseAccord, alberti,
   maqsoum, baladi, saidi, wahda, malfouf, ayoub, masmoudiKabir,
-  rai, alaoui, berouali, goubahi, rumba,
+  rai, alaoui, berouali, goubahi, kabyle68, kabyle24, kabyle44, rumba,
 ];
 
 export const patternById = (id) => PATTERNS.find((p) => p.id === id) ?? PATTERNS[0];
