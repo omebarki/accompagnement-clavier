@@ -2,7 +2,10 @@
 //
 // A key is either "ghost" (where the hand rests for the current chord) or
 // "on" (sounding now), in the colour of the hand that plays it. The name of
-// every marked key is written in the band above the felt.
+// every marked key is written in the band above the felt, the black keys on
+// an upper line and the white keys on a lower one: two keys a semitone apart
+// are often marked together (a ninth beside a third, an Anticipation beside
+// the chord it leaves) and their names would otherwise overlap.
 
 import { KEYBOARD_HIGH, KEYBOARD_LOW } from "../theory.js";
 
@@ -12,7 +15,9 @@ const WHITE_W = 40;
 const WHITE_H = 180;
 const BLACK_W = 24;
 const BLACK_H = 112;
-const BAND = 56; // height of the name band
+const BAND = 80; // height of the name band
+// Baselines of the French and English names, for a black and for a white key.
+const NAME_LINES = { black: [18, 34], white: [56, 72] };
 const FELT = 7;
 const MIDDLE_C = 60;
 
@@ -41,8 +46,9 @@ export function createKeyboard(root, { low = KEYBOARD_LOW, high = KEYBOARD_HIGH 
       svg("circle", { class: "middle-c", cx: centre, cy: top + WHITE_H - 16, r: 4 }, whites);
     }
     const label = svg("g", { class: "key-label", transform: `translate(${centre} 0)` }, labels);
-    const fr = svg("text", { class: "key-label-fr", y: 24, "text-anchor": "middle" }, label);
-    const en = svg("text", { class: "key-label-en", y: 44, "text-anchor": "middle" }, label);
+    const [frLine, enLine] = NAME_LINES[black ? "black" : "white"];
+    const fr = svg("text", { class: "key-label-fr", y: frLine, "text-anchor": "middle" }, label);
+    const en = svg("text", { class: "key-label-en", y: enLine, "text-anchor": "middle" }, label);
     keys.set(pitch, { rect, label, fr, en, state: "", hand: "", name: "" });
     if (!black) whiteCount++;
   }

@@ -10,6 +10,7 @@ import baladi from "./baladi.js";
 import basseAccord from "./basse-accord.js";
 import berouali from "./berouali.js";
 import boogieWoogie from "./boogie-woogie.js";
+import bossaNova from "./bossa-nova.js";
 import charleston from "./charleston.js";
 import goubahi from "./goubahi.js";
 import kabyle24 from "./kabyle-2-4.js";
@@ -18,8 +19,10 @@ import kabyle68 from "./kabyle-6-8.js";
 import malfouf from "./malfouf.js";
 import maqsoum from "./maqsoum.js";
 import masmoudiKabir from "./masmoudi-kabir.js";
+import montuno from "./montuno.js";
 import popSyncopee from "./pop-syncopee.js";
 import rai from "./rai.js";
+import reggae from "./reggae.js";
 import rockNRoll from "./rock-n-roll.js";
 import rumba from "./rumba.js";
 import saidi from "./saidi.js";
@@ -45,6 +48,7 @@ export const PATTERNS = [
   basseAccord, arpegeBallade, accordsCroches, popSyncopee, slow128,
   shuffle, boogieWoogie, rockNRoll,
   stride, charleston, walkingBass,
+  bossaNova, montuno, reggae,
   maqsoum, baladi, saidi, wahda, malfouf, ayoub, masmoudiKabir,
   rai, alaoui, berouali, goubahi, kabyle68, kabyle24, kabyle44, rumba,
 ];

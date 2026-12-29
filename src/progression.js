@@ -50,6 +50,13 @@ export const PROGRESSIONS = [
     steps: [step("Imaj7", 0, "maj7"), step("vi7", 9, "min7"), step("ii7", 2, "min7"), step("V7", 7, "dom7")],
   },
   {
+    // The three main chords, there and back: the vamp of salsa and of rock'n'roll.
+    id: "i-iv-v-iv",
+    name: "I – IV – V – IV",
+    mode: "major",
+    steps: [step("I", 0, "maj"), step("IV", 5, "maj"), step("V", 7, "maj"), step("IV", 5, "maj")],
+  },
+  {
     id: "andalouse",
     name: "i – VII – VI – V",
     mode: "minor",

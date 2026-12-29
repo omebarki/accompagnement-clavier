@@ -49,6 +49,10 @@ test("the anatole turns round the key in seventh chords", () => {
   assert.deepEqual(names(chordsFor(progressionById("anatole"), 10)), ["B♭maj7", "Gm7", "Cm7", "F7"]);
 });
 
+test("I – IV – V – IV goes up to the fifth degree and back", () => {
+  assert.deepEqual(names(chordsFor(progressionById("i-iv-v-iv"), 0)), ["C", "F", "G", "F"]);
+});
+
 test("a single chord is the tonic chord of its mode", () => {
   assert.deepEqual(names(chordsFor(progressionById("un-accord-majeur"), 7)), ["G"]);
   assert.deepEqual(names(chordsFor(progressionById("un-accord-mineur"), 9)), ["Am"]);

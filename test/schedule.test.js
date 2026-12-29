@@ -162,6 +162,30 @@ test("the walking bass reaches every next root by a semitone", () => {
   }
 });
 
+test("the montuno and its tumbao reach the next chord before the bar line", () => {
+  const G = { root: 7, quality: "maj" };
+  const montuno = played("montuno", "rempli");
+  assert.equal(montuno.bars, 2);
+  const notes = barNotes(montuno, 0, C, rootPosition(C), { chord: F, position: rootPosition(F) });
+  const early = notes.filter((n) => n.anticipated);
+  assert.deepEqual(early.map((n) => [n.hand, n.at, n.name.fr]), [["left", 3, "Fa"], ["right", 3.5, "Fa"]]);
+  const left = notes.filter((n) => n.hand === "left");
+  assert.deepEqual(left.map((n) => [n.at, n.pitch]), [[1.5, 43], [3, 41]], "no bass on the first beat");
+  // The second bar never touches a beat with the right hand.
+  const second = barNotes(montuno, 1, F, rootPosition(F), { chord: G, position: rootPosition(G) });
+  assert.ok(second.filter((n) => n.hand === "right").every((n) => n.at % 1 === 0.5));
+});
+
+test("the reggae skank never falls on a beat, and the bossa follows its two-bar clave", () => {
+  for (const variant of ["squelette", "rempli", "orne"]) {
+    const right = played("reggae", variant).right;
+    assert.ok(right.every((event) => event.at % 1 >= 0.5), variant);
+  }
+  const bossa = played("bossa-nova", "squelette");
+  assert.deepEqual(bossa.right.map((event) => event.at), [0, 1.5, 3, 5, 6.5]);
+  assert.deepEqual(beatHits(bossa, 1).filter((hit) => hit.drum === "rim").map((hit) => hit.at), [1, 2.5]);
+});
+
 test("under a pattern in 2/4 each chord lasts two bars", () => {
   assert.equal(barsPerChord(base), 1);
   assert.equal(barsPerChord(sixEight), 1);
