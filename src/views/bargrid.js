@@ -61,6 +61,7 @@ export function createBarGrid(root, { onMute }) {
     notes = [];
     slots = [];
     root.replaceChildren();
+    let rowCount = 0;
 
     for (const hand of ["right", "left"]) {
       const handNotes = view.notes.filter((note) => note.hand === hand);
@@ -76,6 +77,7 @@ export function createBarGrid(root, { onMute }) {
         row.append(el("span", "role"), el("div", "track"));
         lane.append(row);
         root.append(lane);
+        rowCount++;
         continue;
       }
 
@@ -87,6 +89,7 @@ export function createBarGrid(root, { onMute }) {
 
       const roles = [...new Set(handNotes.map((note) => note.role))]
         .sort((a, b) => roleHeight(b) - roleHeight(a));
+      rowCount += roles.length;
       const tracks = new Map();
       for (const role of roles) {
         const row = el("div", "row");
@@ -144,6 +147,8 @@ export function createBarGrid(root, { onMute }) {
     cursor.hidden = true;
     overlay.append(cursor);
     root.append(overlay);
+    // The stylesheet lets the rows shrink, and needs their number for that.
+    root.style.setProperty("--rows", rowCount);
     applyMuted();
   }
 

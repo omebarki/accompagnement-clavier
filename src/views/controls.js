@@ -63,8 +63,11 @@ export function createControls({ patterns, families, handlers }) {
     $(name).addEventListener("click", () => handlers.onToggle(name));
   }
 
-  // The pattern's text is open where there is room for it, folded elsewhere.
-  $("about").open = window.matchMedia("(min-width: 1100px) and (min-height: 780px)").matches;
+  // The pattern's text is open where it stands beside the desk, folded where
+  // it would take its height from the keyboard.
+  const beside = window.matchMedia("(min-width: 1700px)");
+  $("about").open = beside.matches;
+  beside.addEventListener("change", () => { $("about").open = beside.matches; });
 
   document.addEventListener("keydown", (event) => {
     if (event.target.closest("select, input")) return;
