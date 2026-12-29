@@ -6,7 +6,7 @@ import { barNotes, beatHits, inVariant, strikesOf } from "../src/schedule.js";
 import { rootPosition } from "../src/theory.js";
 
 const C = { root: 0, quality: "maj" };
-const DUM_TAK = ["maqsoum", "baladi", "saidi", "wahda", "malfouf", "ayoub", "masmoudi-kabir"];
+const DUM_TAK = ["maqsoum", "baladi", "saidi", "wahda", "malfouf", "ayoub", "masmoudi-kabir", "rai", "alaoui", "berouali", "goubahi", "rumba"];
 
 test("a dum is root + octave in the left hand, a tak the chord in the right", () => {
   const variant = strokeVariant({ id: "v", name: "V", bars: ["D-T---T-D---T---"] });
@@ -44,6 +44,28 @@ test("with a moving bass, only the dum of the first beat keeps the root", () => 
     [2, "root+octave", "strong"], [2.25, "fifth", "normal"], [2.5, "fifth", "normal"],
   ]);
   assert.equal(left[2].dur, 0.25);
+});
+
+test("a Q is a dum on the fifth, with or without a moving bass", () => {
+  const { left, beat, spoken } = strokeVariant({ id: "v", name: "V", bars: ["TD--T-Q-"] });
+  assert.deepEqual(left.map((e) => [e.at, e.roles.join("+"), e.accent]), [
+    [0.25, "root+octave", "normal"], [1.5, "fifth", "normal"],
+  ]);
+  assert.deepEqual(beat.dum, [0.25, 1.5]);
+  assert.deepEqual([spoken[1], spoken[6]], ["Dum", "Dum"]);
+});
+
+test("under a meter counted in eighths a bar is twelve sixteenths long", () => {
+  const skeleton = strokeVariant({ id: "v", name: "V", unit: 8, bars: ["T-----T-D---"] });
+  assert.equal(skeleton.subdivision, 1);
+  assert.deepEqual(skeleton.spoken, ["Tak", "", "", "Tak", "Dum", ""]);
+  assert.deepEqual(skeleton.right.map((e) => e.at), [0, 3]);
+  assert.deepEqual(skeleton.left, [{ at: 4, dur: 1, roles: ["root", "octave"], accent: "normal" }]);
+  const filled = strokeVariant({ id: "v", name: "V", unit: 8, bars: ["T-ktk-S-D-Q-"] });
+  assert.equal(filled.subdivision, 2);
+  assert.equal(filled.spoken.length, 12);
+  assert.deepEqual(filled.right.map((e) => e.at), [0, 1, 1.5, 2, 3]);
+  assert.deepEqual(filled.beat.dum, [4, 5]);
 });
 
 test("the Backing Beat sounds the very strokes of the Variant", () => {
@@ -91,10 +113,10 @@ test("in every dum/tak Variant the drum strikes exactly when the hands do", () =
 test("the skeletons are the ones the reference sources give", () => {
   const strokes = (id) => {
     const pattern = inVariant(patternById(id), "squelette");
-    const perBar = pattern.meter.beats * 4;
-    const line = Array(perBar * pattern.bars).fill("-");
-    for (const e of pattern.left) line[e.at * 4] = "D";
-    for (const e of pattern.right) line[e.at * 4] = "T";
+    const perUnit = 16 / pattern.meter.unit;
+    const line = Array(pattern.meter.beats * perUnit * pattern.bars).fill("-");
+    for (const e of pattern.left) line[e.at * perUnit] = "D";
+    for (const e of pattern.right) line[e.at * perUnit] = "T";
     return line.join("");
   };
   assert.equal(strokes("maqsoum"), "D-T---T-D---T---");
@@ -104,6 +126,16 @@ test("the skeletons are the ones the reference sources give", () => {
   assert.equal(strokes("malfouf"), "D--T--T-");
   assert.equal(strokes("ayoub"), "D---D-T-");
   assert.equal(strokes("masmoudi-kabir"), "D---D-------T---D-------T---T---");
+  assert.equal(strokes("rai"), "TD--T-D-TD--T-D-");
+  assert.equal(strokes("alaoui"), "D-DT-DT-");
+  assert.equal(strokes("rumba"), "D-----T-----D---");
+  // The source gives the goubahi's strokes in order, D t - t t t; that they
+  // are six even eighths is the user's reading.
+  assert.equal(strokes("goubahi"), "D-T---T-T-T-");
+  // The source gives the berouali filled, T k T k D -, accents on 1 and 4:
+  // the skeleton keeps the two accents and the dum.
+  assert.equal(strokes("berouali"), "T-----T-D---");
+  assert.deepEqual(inVariant(patternById("berouali"), "rempli").spoken, ["Tak", "ka", "tak", "Tak", "Dum", ""]);
 });
 
 test("only the dum/tak patterns carry spoken strokes", () => {

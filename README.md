@@ -41,8 +41,12 @@ Un rythme de derbouka s'écrit plus court, sur le modèle de `maqsoum.js` : une
 chaîne par mesure, un caractère par double croche, par exemple
 `"D-T-tkT-D-tkT-tk"` (`D` dum, `T` tak, `t` et `k` tak et ka légers, `S` slap,
 `-` rien). Les deux mains, la batterie et les frappes dites en découlent ;
-`movingBass` envoie à la quinte les dums qui ne sont pas sur le premier temps.
+`movingBass` envoie à la quinte les dums qui ne sont pas sur le premier temps,
+et `Q` écrit un dum à la quinte là où on le veut (voir `rai.js`).
 Le détail est en tête de `src/patterns/strokes.js`.
+
+Un rythme en 6/8 s'écrit de la même façon avec `unit: 8` : douze caractères
+par mesure, sur le modèle de `berouali.js`.
 
 Sous un pattern à 2/4, chaque accord de la grille dure deux mesures.
 

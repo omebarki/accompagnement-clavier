@@ -22,6 +22,10 @@ test("i – VII – VI – V is a minor progression", () => {
   assert.deepEqual(names(chordsFor(andalouse, 2)), ["Dm", "C", "B♭", "A"]);
 });
 
+test("i – VII – i – VII goes back and forth between two chords", () => {
+  assert.deepEqual(names(chordsFor(progressionById("i-vii"), 9)), ["Am", "G", "Am", "G"]);
+});
+
 test("a progression loops over four bars, or stays on a single chord", () => {
   for (const progression of PROGRESSIONS) {
     assert.ok([1, 4].includes(chordsFor(progression, 0).length), progression.id);

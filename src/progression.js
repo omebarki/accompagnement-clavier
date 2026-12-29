@@ -31,6 +31,13 @@ export const PROGRESSIONS = [
     steps: [step("i", 0, "min"), step("VII", 10, "maj"), step("VI", 8, "maj"), step("V", 7, "maj")],
   },
   {
+    // The two-chord vamp of raï: the tonic and the major chord one tone below it.
+    id: "i-vii",
+    name: "i – VII – i – VII",
+    mode: "minor",
+    steps: [step("i", 0, "min"), step("VII", 10, "maj"), step("i", 0, "min"), step("VII", 10, "maj")],
+  },
+  {
     // Hijaz colour: a major tonic chord with a major chord one semitone above it.
     id: "hijaz",
     name: "Hijaz : I – ♭II – I – ♭vii",
