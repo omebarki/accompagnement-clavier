@@ -45,8 +45,17 @@ export function createDrums(ctx, destination) {
       burst(time, { type: "bandpass", frequency: 1900, q: 0.7, level: 0.4 * gain, decay: 0.16 });
       tone(time, { from: 220, to: 160, sweep: 0.05, level: 0.25 * gain, decay: 0.09, type: "triangle" });
     },
+    // The stick laid across the snare and tapped on its rim.
+    rim(time, gain = 1) {
+      burst(time, { type: "bandpass", frequency: 1750, q: 6, level: 0.55 * gain, decay: 0.035 });
+      tone(time, { from: 820, level: 0.14 * gain, decay: 0.03, type: "triangle" });
+    },
     hat(time, gain = 1) {
       burst(time, { type: "highpass", frequency: 7500, level: 0.1 * gain, decay: 0.045 });
+    },
+    ride(time, gain = 1) {
+      burst(time, { type: "highpass", frequency: 5200, level: 0.075 * gain, decay: 0.32 });
+      tone(time, { from: 3400, level: 0.02 * gain, decay: 0.2, type: "triangle" });
     },
     // Derbouka: the deep stroke in the middle of the skin…
     dum(time, gain = 1) {

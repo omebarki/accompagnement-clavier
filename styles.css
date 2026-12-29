@@ -166,6 +166,18 @@ select {
 .chord-en { font-size: 14px; }
 .chord[aria-current="true"] { border-bottom-color: var(--felt); color: var(--ivory); }
 
+/* The twelve-bar blues: three lines of four bars, in smaller type. */
+.chord-strip.long { display: grid; grid-template-columns: repeat(4, auto); gap: 3px 6px; }
+.chord-strip.long .chord {
+  grid-template-columns: auto auto auto;
+  min-width: 0;
+  padding: 0 8px 2px;
+  border-bottom-width: 3px;
+}
+.chord-strip.long .chord-roman { grid-column: auto; font-size: 11px; }
+.chord-strip.long .chord-fr { font-size: 17px; }
+.chord-strip.long .chord-en { font-size: 12px; }
+
 .settings {
   display: flex;
   flex-wrap: wrap;
@@ -255,6 +267,11 @@ select {
 }
 .note[data-accent="strong"] { top: 1px; bottom: 1px; }
 .note[data-accent="light"] { top: 6px; bottom: 6px; opacity: 0.78; }
+/* An Anticipation: hatched, because it already plays the next chord. */
+.note[data-anticipated] {
+  background: repeating-linear-gradient(135deg, var(--hand) 0 4px, transparent 4px 7px);
+  box-shadow: inset 0 0 0 1.5px var(--hand);
+}
 .note.on {
   background: var(--ivory);
   opacity: 1;

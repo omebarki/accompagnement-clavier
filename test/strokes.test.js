@@ -143,6 +143,14 @@ test("the skeletons are the ones the reference sources give", () => {
   assert.equal(strokes("kabyle-4-4"), "D---T-D-D---T---");
 });
 
+test("every pattern has its skeleton, filled and ornate Variants, in that order", () => {
+  for (const pattern of PATTERNS) {
+    assert.deepEqual(pattern.variants.map((v) => [v.id, v.name]), [["squelette", "Squelette"], ["rempli", "Rempli"], ["orne", "Orné"]], pattern.id);
+    const ornate = pattern.variants[2];
+    assert.ok(ornate.bars >= 2, `${pattern.id}: the ornate Variant keeps something for the end of the phrase`);
+  }
+});
+
 test("only the dum/tak patterns carry spoken strokes", () => {
   for (const pattern of PATTERNS) {
     const spoken = pattern.variants.every((v) => Array.isArray(v.spoken));

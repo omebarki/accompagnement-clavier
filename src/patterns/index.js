@@ -1,8 +1,10 @@
 // Registre des Accompaniment Patterns. Pour en ajouter un : créer son fichier
 // dans ce dossier, puis l'importer et l'ajouter à PATTERNS ci-dessous.
 
+import accordsCroches from "./accords-croches.js";
 import alaoui from "./alaoui.js";
 import alberti from "./alberti.js";
+import arpegeBallade from "./arpege-ballade.js";
 import ayoub from "./ayoub.js";
 import baladi from "./baladi.js";
 import basseAccord from "./basse-accord.js";
@@ -14,20 +16,27 @@ import kabyle68 from "./kabyle-6-8.js";
 import malfouf from "./malfouf.js";
 import maqsoum from "./maqsoum.js";
 import masmoudiKabir from "./masmoudi-kabir.js";
+import popSyncopee from "./pop-syncopee.js";
 import rai from "./rai.js";
 import rumba from "./rumba.js";
 import saidi from "./saidi.js";
+import slow128 from "./slow-12-8.js";
+import valse from "./valse.js";
 import wahda from "./wahda.js";
 
+// A Pattern Family names a musical world, never a level: the level is the Variant.
 export const FAMILIES = [
-  { id: "bases", name: "Bases" },
+  { id: "classique", name: "Classique" },
   { id: "ballade", name: "Ballade et pop" },
-  { id: "rythmes", name: "Rythmés" },
+  { id: "blues", name: "Blues et boogie" },
+  { id: "jazz", name: "Jazz" },
+  { id: "latin", name: "Latin et reggae" },
   { id: "maghreb", name: "Maghreb et oriental" },
 ];
 
 export const PATTERNS = [
-  basseAccord, alberti,
+  alberti, valse,
+  basseAccord, arpegeBallade, accordsCroches, popSyncopee, slow128,
   maqsoum, baladi, saidi, wahda, malfouf, ayoub, masmoudiKabir,
   rai, alaoui, berouali, goubahi, kabyle68, kabyle24, kabyle44, rumba,
 ];

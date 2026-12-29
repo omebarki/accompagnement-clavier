@@ -32,6 +32,10 @@ test("a progression loops over four bars, or stays on a single chord", () => {
   }
 });
 
+test("the classical cadence carries its seventh on the fifth degree", () => {
+  assert.deepEqual(names(chordsFor(progressionById("cadence"), 0)), ["C", "F", "G7", "C"]);
+});
+
 test("a single chord is the tonic chord of its mode", () => {
   assert.deepEqual(names(chordsFor(progressionById("un-accord-majeur"), 7)), ["G"]);
   assert.deepEqual(names(chordsFor(progressionById("un-accord-mineur"), 9)), ["Am"]);

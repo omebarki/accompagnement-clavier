@@ -17,13 +17,14 @@ import {
   unitsPerBar,
   validatePattern,
 } from "../src/schedule.js";
-import { rootPosition } from "../src/theory.js";
+import { inversions, rootPosition } from "../src/theory.js";
 
 const C = { root: 0, quality: "maj" };
 const G7 = { root: 7, quality: "dom7" };
+const F = { root: 5, quality: "maj" };
 
 const base = {
-  id: "fixture", name: "Fixture", family: "bases", about: "a", tip: "b",
+  id: "fixture", name: "Fixture", family: "classique", about: "a", tip: "b",
   meter: { beats: 4, unit: 4, pulse: 1 }, bars: 1, subdivision: 2, tempo: 90,
 };
 const sixEight = { ...base, meter: { beats: 6, unit: 8, pulse: 3 }, subdivision: 1 };
@@ -145,15 +146,58 @@ test("a pattern is played in one of its Variants, the first one by default", () 
 test("the Backing Beat runs over every bar of the Variant, with its accents", () => {
   const twoBars = { ...base, bars: 2, beat: { dum: [{ at: 0, accent: "strong" }, 6], tak: [1.5, { at: 4.25, accent: "light" }] } };
   assert.deepEqual(beatHits(twoBars, 0), [
-    { at: 0, drum: "dum", accent: "strong" },
-    { at: 1.5, drum: "tak", accent: "normal" },
+    { at: 0, playAt: 0, drum: "dum", accent: "strong" },
+    { at: 1.5, playAt: 1.5, drum: "tak", accent: "normal" },
   ]);
   assert.deepEqual(beatHits(twoBars, 1), [
-    { at: 0.25, drum: "tak", accent: "light" },
-    { at: 2, drum: "dum", accent: "normal" },
+    { at: 0.25, playAt: 0.25, drum: "tak", accent: "light" },
+    { at: 2, playAt: 2, drum: "dum", accent: "normal" },
   ]);
   assert.deepEqual(beatHits(twoBars, 2), beatHits(twoBars, 0));
   assert.deepEqual(beatHits(base, 0), []);
+});
+
+test("under a swung pattern the Backing Beat swings with the hands", () => {
+  const swung = { ...base, swing: true, beat: { hat: [0, 0.5, 1], ride: [1.5] } };
+  const hits = beatHits(swung, 0);
+  assert.deepEqual(hits.map((h) => h.at), [0, 0.5, 1, 1.5]);
+  assert.ok(Math.abs(hits[1].playAt - 2 / 3) < 1e-9);
+  assert.ok(Math.abs(hits[3].playAt - (1 + 2 / 3)) < 1e-9);
+});
+
+test("an Anticipation already plays the chord of the next bar", () => {
+  const pushed = {
+    ...base,
+    left: [{ at: 0, dur: 1, roles: ["root"] }, { at: 3.5, dur: 1, roles: ["root"], anticipation: true }],
+    right: [{ at: 0, dur: 1, roles: ["chord"] }, { at: 3.5, dur: 1.5, roles: ["chord"], anticipation: true }],
+  };
+  const next = { chord: F, position: inversions(F)[2] };
+  const notes = barNotes(pushed, 0, C, rootPosition(C), next);
+  assert.deepEqual(notes.filter((n) => n.at === 0).map((n) => n.pitch), [36, 60, 64, 67]);
+  const early = notes.filter((n) => n.at === 3.5);
+  assert.deepEqual(early.map((n) => n.pitch), [41, 60, 65, 69], "F in the position the right hand will take");
+  assert.ok(early.every((n) => n.anticipated));
+  assert.deepEqual(early.map((n) => n.name.fr), ["Fa", "Do", "Fa", "La"]);
+  assert.ok(notes.filter((n) => n.at === 0).every((n) => !n.anticipated));
+  // Without a next chord the bar is taken to repeat itself.
+  assert.deepEqual(barNotes(pushed, 0, C, rootPosition(C)).filter((n) => n.at === 3.5).map((n) => n.pitch), [36, 60, 64, 67]);
+});
+
+test("an Approach Note leads to the next root by a semitone", () => {
+  const walking = (approach, register = 0) => ({
+    ...base, register: { left: register },
+    left: [{ at: 0, dur: 1, roles: ["root"] }, { at: 3, dur: 1, approach }],
+    right: [],
+  });
+  const last = (pattern, next) => barNotes(pattern, 0, C, rootPosition(C), next && { chord: next, position: rootPosition(next) }).at(-1);
+  const below = last(walking("below"), F);
+  assert.deepEqual([below.pitch, below.role, below.name.fr, below.hand], [40, "approach", "Mi", "left"]);
+  assert.deepEqual([last(walking("above"), F).pitch, last(walking("above"), F).name.fr], [42, "Sol♭"]);
+  assert.equal(last(walking("below"), G7).name.fr, "Fa♯", "a note that leads up is a sharp");
+  // Under a single chord it leads back to the same root.
+  assert.equal(last(walking("below", 1)).pitch, 47);
+  // The note under the lowest C is off the keyboard: the approach comes from above.
+  assert.deepEqual([last(walking("below")).pitch, last(walking("below")).name.fr], [37, "Ré♭"]);
 });
 
 test("the count is spoken in French, one slot per subdivision", () => {
@@ -180,8 +224,27 @@ test("validation catches a pattern that leaves the keyboard or crosses hands", (
   assert.match(validatePattern(crossed).join("\n"), /same key/);
   const outside = file({ left: [{ at: 4, dur: 1, roles: ["root"] }], right: [] });
   assert.match(validatePattern(outside).join("\n"), /outside the pattern/);
-  const unknown = file({ left: [{ at: 0, dur: 1, roles: ["ninth"] }], right: [] });
+  const unknown = file({ left: [{ at: 0, dur: 1, roles: ["eleventh"] }], right: [] });
   assert.match(validatePattern(unknown).join("\n"), /Unknown Chord Role/);
+});
+
+test("validation follows a Variant that looks ahead onto every next chord", () => {
+  const left = [{ at: 0, dur: 1, roles: ["root"] }];
+  const approach = file({ left: [...left, { at: 3, dur: 1, approach: "below" }], right: [] });
+  assert.deepEqual(validatePattern(approach), []);
+  assert.match(validatePattern(file({ left: [...left, { at: 3, dur: 1, approach: "sideways" }], right: [] })).join("\n"), /unknown approach sideways/);
+  assert.match(validatePattern(file({ left, right: [{ at: 3, dur: 1, approach: "below" }] })).join("\n"), /not in the left hand/);
+  // An octave doubling that only leaves the keyboard on some of the next chords.
+  const pushed = file({ left, right: [{ at: 3.5, dur: 1, roles: ["chord", "octave"], anticipation: true }] });
+  assert.match(validatePattern(pushed).join("\n"), /right octave leaves the keyboard/);
+  const sound = file({ left, right: [{ at: 3.5, dur: 1, roles: ["chord", "ninth"], anticipation: true }] });
+  assert.deepEqual(validatePattern(sound), []);
+});
+
+test("validation refuses bars written longer or shorter than the meter", () => {
+  const short = file({ left: [{ at: 0, dur: 1, roles: ["root"] }], right: [] });
+  short.variants[0].barLength = 3;
+  assert.match(validatePattern(short).join("\n"), /written 3 units long, the meter counts 4/);
 });
 
 test("validation checks every Variant, its Backing Beat and its spoken strokes", () => {

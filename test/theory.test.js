@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  approachNote,
   chordLabel,
   expandRoles,
   inversions,
@@ -37,19 +38,24 @@ test("a Chord Role follows the quality of the chord", () => {
   assert.equal(roleInterval("seventh", "maj7"), 11);
   assert.equal(roleInterval("seventh", "maj"), 10, "a triad borrows the minor seventh");
   assert.equal(roleInterval("sixth", "min"), 9);
+  assert.equal(roleInterval("fourth", "min"), 5);
+  assert.equal(roleInterval("ninth", "dom7"), 14);
 });
 
 test("roles can be moved by octaves, and unknown roles are refused", () => {
   assert.deepEqual(parseRole("fifth"), { name: "fifth", shift: 0 });
   assert.deepEqual(parseRole("third+"), { name: "third", shift: 1 });
   assert.deepEqual(parseRole("root--"), { name: "root", shift: -2 });
-  assert.throws(() => parseRole("ninth"), /Unknown Chord Role/);
+  assert.deepEqual(parseRole("ninth-"), { name: "ninth", shift: -1 });
+  assert.throws(() => parseRole("eleventh"), /Unknown Chord Role/);
 });
 
 test("\"chord\" stands for every tone of the current chord", () => {
   assert.deepEqual(expandRoles("chord", "min"), ["root", "third", "fifth"]);
   assert.deepEqual(expandRoles("chord", "dom7"), ["root", "third", "fifth", "seventh"]);
   assert.deepEqual(expandRoles(["root", "octave"], "maj"), ["root", "octave"]);
+  assert.deepEqual(expandRoles(["chord+"], "min"), ["root+", "third+", "fifth+"]);
+  assert.deepEqual(expandRoles(["chord", "ninth", "root"], "maj"), ["root", "third", "fifth", "ninth"]);
 });
 
 test("the left hand is anchored on the root from C2", () => {
@@ -102,6 +108,30 @@ test("the right hand finds a role wherever the position puts it", () => {
   assert.equal(rightHandPitch(C, rootPosition(C), "seventh"), 70);
 });
 
+test("in the right hand a colour sits inside the hand, whatever the position", () => {
+  assert.equal(rightHandPitch(C, rootPosition(C), "ninth"), 62);
+  assert.equal(rightHandPitch(C, rootPosition(C), "fourth"), 65);
+  assert.equal(rightHandPitch(C, rootPosition(C), "sixth"), 69);
+  const secondInversion = inversions(C)[2]; // G C E
+  assert.deepEqual(secondInversion, { fifth: 67, root: 72, third: 76 });
+  assert.equal(rightHandPitch(C, secondInversion, "ninth"), 74);
+  assert.equal(rightHandPitch(C, secondInversion, "fourth"), 77);
+  assert.equal(rightHandPitch(C, secondInversion, "sixth"), 69);
+});
+
+test("in the left hand the ninth lies over the octave", () => {
+  assert.equal(leftHandPitch(C, "ninth"), 50);
+  assert.equal(leftHandPitch(C, "third+"), 52);
+  assert.equal(leftHandPitch(Am, "fourth"), 50);
+});
+
+test("an Approach Note is a semitone from the next root, on the keyboard", () => {
+  assert.deepEqual(approachNote(G, "below"), { pitch: 42, name: { fr: "Fa♯", en: "F♯" } });
+  assert.deepEqual(approachNote(G, "above"), { pitch: 44, name: { fr: "La♭", en: "A♭" } });
+  assert.deepEqual(approachNote(C, "below"), { pitch: 37, name: { fr: "Ré♭", en: "D♭" } });
+  assert.deepEqual(approachNote(C, "below", 1), { pitch: 47, name: { fr: "Si", en: "B" } });
+});
+
 test("a chord tone on a black key takes the accidental the chord calls for", async () => {
   const { toneName } = await import("../src/theory.js");
   const A = { root: 9, quality: "maj", flats: true }; // V of D minor, a flat key
@@ -112,4 +142,6 @@ test("a chord tone on a black key takes the accidental the chord calls for", asy
   assert.deepEqual(toneName({ root: 6, quality: "maj", flats: false }, "third+"), { fr: "La♯", en: "A♯" });
   assert.deepEqual(toneName({ root: 10, quality: "maj", flats: true }, "root"), { fr: "Si♭", en: "B♭" });
   assert.deepEqual(toneName(C, "fifth"), { fr: "Sol", en: "G" });
+  assert.deepEqual(toneName({ root: 4, quality: "maj", flats: false }, "ninth"), { fr: "Fa♯", en: "F♯" });
+  assert.deepEqual(toneName({ root: 5, quality: "maj", flats: true }, "fourth"), { fr: "Si♭", en: "B♭" });
 });

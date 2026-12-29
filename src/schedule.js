@@ -11,8 +11,10 @@ import {
   KEYBOARD_LOW,
   QUALITIES,
   RIGHT_LOW,
+  approachNote,
   expandRoles,
   inversions,
+  isWholeChord,
   leftHandPitch,
   parseRole,
   rightHandPitch,
@@ -20,7 +22,8 @@ import {
 } from "./theory.js";
 
 export const ACCENTS = ["strong", "normal", "light"];
-const DRUMS = ["kick", "snare", "hat", "dum", "tak"];
+const DRUMS = ["kick", "snare", "rim", "hat", "ride", "dum", "tak"];
+const APPROACHES = ["below", "above"];
 const EPSILON = 1e-6;
 
 /**
@@ -64,9 +67,10 @@ export function chordIndexAt(pattern, barIndex, chordCount) {
 }
 
 /**
- * Backing Beat strokes of one bar: [{ at, drum, accent }], `at` inside the
- * bar. In the pattern, `beat` runs over all its bars and lists each drum's
- * positions, as a number or as { at, accent }.
+ * Backing Beat strokes of one bar: [{ at, playAt, drum, accent }], `at` the
+ * written position inside the bar and `playAt` the position once swing is
+ * applied. In the pattern, `beat` runs over all its bars and lists each
+ * drum's positions, as a number or as { at, accent }.
  */
 export function beatHits(pattern, barIndex) {
   const perBar = unitsPerBar(pattern);
@@ -76,19 +80,28 @@ export function beatHits(pattern, barIndex) {
     for (const position of positions) {
       const { at, accent = "normal" } = typeof position === "number" ? { at: position } : position;
       if (at < offset - EPSILON || at >= offset + perBar - EPSILON) continue;
-      hits.push({ at: at - offset, drum, accent });
+      hits.push({ at: at - offset, playAt: swingUnit(at - offset, pattern.swing), drum, accent });
     }
   }
   return hits.sort((a, b) => a.at - b.at);
 }
 
+/** Whether a Variant needs the chord of the next bar to be played. */
+export const looksAhead = (pattern) =>
+  ["left", "right"].some((hand) => (pattern[hand] ?? []).some((event) => event.approach || event.anticipation));
+
 /**
  * The notes of one bar, on one chord. `at` is the written position inside the
  * bar, `playAt` the position once swing is applied.
+ *
+ * `next` is the chord of the next bar and the right-hand position on it: an
+ * Anticipation plays it already, and an Approach Note leads to its root.
+ * Without it the next bar is taken to stay on the same chord.
  */
-export function barNotes(pattern, barIndex, chord, position) {
+export function barNotes(pattern, barIndex, chord, position, next = { chord, position }) {
   const perBar = unitsPerBar(pattern);
   const offset = (((barIndex % pattern.bars) + pattern.bars) % pattern.bars) * perBar;
+  const register = pattern.register?.left ?? 0;
   const notes = [];
   for (const hand of ["left", "right"]) {
     for (const event of pattern[hand] ?? []) {
@@ -96,14 +109,20 @@ export function barNotes(pattern, barIndex, chord, position) {
       const at = event.at - offset;
       const playAt = swingUnit(at, pattern.swing);
       const playDur = swingUnit(at + event.dur, pattern.swing) - playAt;
-      for (const role of expandRoles(event.roles, chord.quality)) {
+      const common = { hand, at, playAt, dur: event.dur, playDur, accent: event.accent ?? "normal" };
+      if (event.approach) {
+        notes.push({ ...common, ...approachNote(next.chord, event.approach, register), role: "approach" });
+        continue;
+      }
+      const on = event.anticipation ? next : { chord, position };
+      for (const role of expandRoles(event.roles, on.chord.quality)) {
         const pitch = hand === "left"
-          ? leftHandPitch(chord, role, pattern.register?.left ?? 0)
-          : rightHandPitch(chord, position, role);
+          ? leftHandPitch(on.chord, role, register)
+          : rightHandPitch(on.chord, on.position, role);
         notes.push({
-          hand, at, playAt, dur: event.dur, playDur, pitch, role,
-          name: toneName(chord, role),
-          accent: event.accent ?? "normal",
+          ...common, pitch, role,
+          name: toneName(on.chord, role),
+          ...(event.anticipation && { anticipated: true }),
         });
       }
     }
@@ -192,6 +211,9 @@ function validateVariant(pattern, fail) {
 
   const perBar = unitsPerBar(pattern);
   const length = perBar * pattern.bars;
+  if (pattern.barLength !== undefined && Math.abs(pattern.barLength - perBar) > EPSILON) {
+    report(`bars are written ${pattern.barLength} units long, the meter counts ${perBar}`);
+  }
   if (!pattern.left?.length && !pattern.right?.length) report("no notes in either hand");
 
   for (const hand of ["left", "right"]) {
@@ -199,12 +221,19 @@ function validateVariant(pattern, fail) {
       if (!(event.at >= 0 && event.at < length)) report(`${hand} note at ${event.at} is outside the pattern`);
       if (!(event.dur > 0)) report(`${hand} note at ${event.at} has no duration`);
       if (event.accent && !ACCENTS.includes(event.accent)) report(`unknown accent ${event.accent}`);
+      if (event.approach) {
+        if (!APPROACHES.includes(event.approach)) report(`unknown approach ${event.approach}`);
+        if (hand !== "left") report(`an Approach Note at ${event.at} is not in the left hand`);
+        if (event.roles || event.anticipation) report(`the Approach Note at ${event.at} carries roles or an Anticipation`);
+        continue;
+      }
       if (event.roles === "chord") continue;
       if (!Array.isArray(event.roles) || !event.roles.length) {
         report(`${hand} note at ${event.at} has no roles`);
         continue;
       }
       for (const role of event.roles) {
+        if (isWholeChord(role)) continue;
         try { parseRole(role); } catch (error) { report(error.message); }
       }
     }
@@ -223,27 +252,39 @@ function validateVariant(pattern, fail) {
 
   if (!sound) return;
 
-  // The hands must stay on the keyboard and off each other, on every chord.
-  const seen = new Set();
+  // The hands must stay on the keyboard and off each other, on every chord,
+  // and whatever chord comes next when the Variant looks ahead.
+  const placed = [];
   for (let root = 0; root < 12; root++) {
     for (const quality of Object.keys(QUALITIES)) {
       const chord = { root, quality };
-      for (const position of inversions(chord)) {
-        for (let bar = 0; bar < pattern.bars; bar++) {
-          for (const strike of strikesOf(barNotes(pattern, bar, chord, position))) {
-            const byHand = { left: new Set(), right: new Set() };
-            for (const note of strike.notes) {
-              byHand[note.hand].add(note.pitch);
-              let message = null;
-              if (note.pitch < KEYBOARD_LOW || note.pitch > KEYBOARD_HIGH) message = `${note.hand} ${note.role} leaves the keyboard`;
-              else if (note.hand === "right" && note.pitch < RIGHT_LOW) message = `right ${note.role} goes below middle C`;
-              if (message && !seen.has(message)) { seen.add(message); fail(message); }
-            }
-            const shared = [...byHand.left].some((pitch) => byHand.right.has(pitch));
-            if (shared && !seen.has("shared")) { seen.add("shared"); fail("both hands strike the same key"); }
-          }
+      for (const position of inversions(chord)) placed.push({ chord, position });
+    }
+  }
+  const seen = new Set();
+  const check = (here, next) => {
+    for (let bar = 0; bar < pattern.bars; bar++) {
+      for (const strike of strikesOf(barNotes(pattern, bar, here.chord, here.position, next))) {
+        const byHand = { left: new Set(), right: new Set() };
+        for (const note of strike.notes) {
+          byHand[note.hand].add(note.pitch);
+          let message = null;
+          if (note.pitch < KEYBOARD_LOW || note.pitch > KEYBOARD_HIGH) message = `${note.hand} ${note.role} leaves the keyboard`;
+          else if (note.hand === "right" && note.pitch < RIGHT_LOW) message = `right ${note.role} goes below middle C`;
+          if (message && !seen.has(message)) { seen.add(message); fail(message); }
         }
+        const shared = [...byHand.left].some((pitch) => byHand.right.has(pitch));
+        if (shared && !seen.has("shared")) { seen.add("shared"); fail("both hands strike the same key"); }
       }
     }
+  };
+  // An Approach Note only depends on the next root; an Anticipation plays
+  // the next chord in full, in whatever position the right hand takes.
+  const anticipates = ["left", "right"].some((hand) => (pattern[hand] ?? []).some((event) => event.anticipation));
+  const nexts = anticipates ? placed : placed.filter(({ chord }, i) => placed[i - 1]?.chord.root !== chord.root);
+  const ahead = looksAhead(pattern);
+  for (const here of placed) {
+    if (ahead) for (const next of nexts) check(here, next);
+    else check(here);
   }
 }

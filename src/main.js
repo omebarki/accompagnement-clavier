@@ -95,7 +95,10 @@ let derived = derive();
 function computeBar(d, barIndex) {
   const index = ((barIndex % d.loop) + d.loop) % d.loop;
   const chordIndex = chordIndexAt(d.pattern, index, d.chords.length);
-  const notes = barNotes(d.pattern, index, d.chords[chordIndex], d.positions[chordIndex]);
+  // The chord of the next bar: an Anticipation plays it, an Approach Note leads to it.
+  const nextIndex = chordIndexAt(d.pattern, index + 1, d.chords.length);
+  const next = { chord: d.chords[nextIndex], position: d.positions[nextIndex] };
+  const notes = barNotes(d.pattern, index, d.chords[chordIndex], d.positions[chordIndex], next);
   return { d, index, chordIndex, notes, strikes: strikesOf(notes) };
 }
 
@@ -103,20 +106,27 @@ function computeBar(d, barIndex) {
 function gridView(bar) {
   const { d } = bar;
   const first = bar.index - (bar.index % d.pattern.bars);
+  const total = d.perBar * d.pattern.bars;
   const notes = [];
   const slots = [];
   for (let k = 0; k < d.pattern.bars; k++) {
     const offset = k * d.perBar;
     const source = k === bar.index - first ? bar : computeBar(d, first + k);
     for (const note of source.notes) {
-      notes.push({ hand: note.hand, role: note.role, accent: note.accent, at: offset + note.playAt, dur: note.playDur });
+      const at = offset + note.playAt;
+      notes.push({
+        hand: note.hand, role: note.role, accent: note.accent, at,
+        // A note held over the last bar line stops at the edge of the grid.
+        dur: Math.min(note.playDur, total - at),
+        anticipated: Boolean(note.anticipated),
+      });
     }
     for (const slot of countSlots(d.pattern)) slots.push({ ...slot, at: offset + slot.playAt });
   }
   return {
     // Roles, not pitches: the grid only changes when the figure itself does.
     key: `${d.pattern.id}|${d.pattern.variant.id}|${notes.map((n) => `${n.hand[0]}${n.role}@${n.at}`).join(",")}`,
-    total: d.perBar * d.pattern.bars,
+    total,
     perBar: d.perBar,
     pulse: pulseOf(d.pattern),
     notes,
@@ -127,11 +137,23 @@ function gridView(bar) {
 
 const gridOffset = (bar) => (bar.index % bar.d.pattern.bars) * bar.d.perBar;
 
-/** Where each hand rests during a bar: every key it touches. */
+/**
+ * Where each hand rests during a bar: every key it touches on the bar's own
+ * chord. An Anticipation is already the next bar's Hand Position.
+ */
 function ghostKeys(bar) {
   const ghost = new Map();
-  for (const note of bar.notes) ghost.set(note.pitch, note);
+  for (const note of bar.notes) if (!note.anticipated) ghost.set(note.pitch, note);
   return ghost;
+}
+
+/**
+ * Seconds a note sounds. The pedal carries it to the bar line; a note written
+ * longer than that, like an Anticipation tied over, is held by the fingers.
+ */
+function soundingTime(d, note, spu) {
+  const written = note.playDur * spu;
+  return d.pattern.pedal ? Math.max((d.perBar - note.playAt) * spu, written) : written;
 }
 
 // ---- Sound ---------------------------------------------------------------
@@ -170,8 +192,7 @@ function planBar(barIndex) {
       at: note.playAt,
       fire(time, spu) {
         if (!handAudible(note.hand)) return;
-        const held = d.pattern.pedal ? (d.perBar - note.playAt) * spu : note.playDur * spu;
-        piano.play(note.pitch, time, held, VELOCITY[note.accent] * HAND_LEVEL[note.hand]);
+        piano.play(note.pitch, time, soundingTime(d, note, spu), VELOCITY[note.accent] * HAND_LEVEL[note.hand]);
         lit.push({ note, start: time, end: time + Math.max(note.playDur * spu * 0.9, 0.08) });
       },
     });
@@ -180,7 +201,7 @@ function planBar(barIndex) {
     events.push({ at: click.at, fire: (time) => state.metronome && drums.click(time, click.strong) });
   }
   for (const hit of beatHits(d.pattern, bar.index)) {
-    events.push({ at: hit.at, fire: (time) => state.beat && drums[hit.drum](time, DRUM_GAIN[hit.accent]) });
+    events.push({ at: hit.playAt, fire: (time) => state.beat && drums[hit.drum](time, DRUM_GAIN[hit.accent]) });
   }
   events.sort((a, b) => a.at - b.at);
   return { upb: d.perBar, pulse: pulseOf(d.pattern), events, bar, countIn: false };
@@ -351,8 +372,7 @@ function step(direction) {
   for (const note of bar.strikes[strike].notes) {
     held.set(note.pitch, note);
     if (!handAudible(note.hand)) continue;
-    const duration = d.pattern.pedal ? (d.perBar - note.playAt) * spu : note.playDur * spu;
-    piano.play(note.pitch, time, Math.max(duration, 0.35), VELOCITY[note.accent] * HAND_LEVEL[note.hand]);
+    piano.play(note.pitch, time, Math.max(soundingTime(d, note, spu), 0.35), VELOCITY[note.accent] * HAND_LEVEL[note.hand]);
   }
   drawIdle();
 }

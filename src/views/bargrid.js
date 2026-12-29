@@ -6,11 +6,15 @@ import { parseRole, roleInterval } from "../theory.js";
 const ROLE_NAMES = {
   root: "fondamentale",
   third: "tierce",
+  fourth: "quarte",
   fifth: "quinte",
   sixth: "sixte",
   seventh: "septième",
   octave: "octave",
+  ninth: "neuvième",
 };
+// An Approach Note is no Chord Role: it has a row of its own, under the root.
+const APPROACH = "approach";
 const HAND_NAMES = { left: "Main gauche", right: "Main droite" };
 
 function el(tag, className, text) {
@@ -21,6 +25,7 @@ function el(tag, className, text) {
 }
 
 function roleLabel(role) {
+  if (role === APPROACH) return "approche";
   const { name, shift } = parseRole(role);
   if (!shift) return ROLE_NAMES[name];
   return `${ROLE_NAMES[name]} ${(shift > 0 ? "↑" : "↓").repeat(Math.abs(shift))}`;
@@ -28,6 +33,7 @@ function roleLabel(role) {
 
 /** Height of a role, to stack the rows like the notes on the keyboard. */
 function roleHeight(role) {
+  if (role === APPROACH) return -1;
   const { name, shift } = parseRole(role);
   return roleInterval(name, "maj") + 12 * shift;
 }
@@ -45,8 +51,8 @@ export function createBarGrid(root, { onMute }) {
 
   /**
    * @param view { key, total, perBar, pulse, notes, slots, spoken }
-   *   notes: [{ hand, at, dur, role, accent }] with `at` counted from the
-   *   start of the grid, in units as they are played.
+   *   notes: [{ hand, at, dur, role, accent, anticipated }] with `at` counted
+   *   from the start of the grid, in units as they are played.
    */
   function show(view) {
     if (view.key === shownKey) return;
@@ -92,6 +98,8 @@ export function createBarGrid(root, { onMute }) {
       for (const note of handNotes) {
         const block = el("i", "note");
         block.dataset.accent = note.accent;
+        // An Anticipation is drawn hatched: it already belongs to the next chord.
+        if (note.anticipated) block.dataset.anticipated = "";
         block.style.left = percent(note.at, total);
         block.style.width = `calc(${percent(note.dur, total)} - 3px)`;
         tracks.get(note.role).append(block);

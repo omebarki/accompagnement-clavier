@@ -7,16 +7,24 @@ A personal learning tool that shows, with synchronized animation and sound, how 
 ### Patterns
 
 **Accompaniment Pattern**:
-A style-named figure that the player's two hands repeat to accompany a chord (Alberti, stride, maqsoum, kabyle 6/8…). It has its own time signature; it is what the hands play, never what an arranger keyboard generates on its own. It is played in one of its **Variants**.
-_Avoid_: style (that is the arranger's automatic accompaniment), rhythm preset, comping
+A style-named figure that the player's two hands repeat to accompany a chord (Alberti, stride, maqsoum, kabyle 6/8…). It has its own time signature; it is what the hands play, never what an arranger keyboard generates on its own. The player is alone under a voice or a melody instrument, with no bassist: the left hand holds the bass and the right hand the chords, and neither plays the melody. A figure that tradition gives to the left hand alone (Alberti, boogie bass, stride) leaves the right hand free. It is played in one of its **Variants**.
+_Avoid_: style (that is the arranger's automatic accompaniment), rhythm preset, comping, rootless voicing (that is playing in a band)
 
 **Variant**:
-One of the graded ways to play an **Accompaniment Pattern**, from its skeleton to its most ornate form. Every pattern has at least one; all the **Variants** of a pattern share its name, time signature and tempo. Each lasts 1, 2 or 4 bars, so an ornate **Variant** can keep its flourish for the end of a phrase.
+One of the graded ways to play an **Accompaniment Pattern**, from its skeleton to its most ornate form. The same three steps name them in every **Pattern Family**: Squelette, the figure reduced to what makes it recognisable; Rempli, the figure as it is commonly played; Orné, with what a professional adds at the end of a phrase. Every pattern has at least one; all the **Variants** of a pattern share its name, time signature and tempo. Each lasts 1, 2 or 4 bars, so an ornate **Variant** can keep its flourish for the end of a phrase.
 _Avoid_: level, difficulty, version, fill
 
 **Chord Role**:
-The place a note holds in the current chord (root, third, fifth, sixth, seventh, octave). An **Accompaniment Pattern** is written in **Chord Roles**, one line per hand, so that it fits any chord.
-_Avoid_: degree (that is the chord's place in the key), interval, absolute note
+The place a note holds in the current chord (root, third, fourth, fifth, sixth, seventh, octave, ninth). An **Accompaniment Pattern** is written in **Chord Roles**, one line per hand, so that it fits any chord. The fourth, the sixth and the ninth are colours a **Variant** adds over the chord; the chord of the **Chord Progression** does not change type for them.
+_Avoid_: degree (that is the chord's place in the key), interval, absolute note, sus4 or add9 chord
+
+**Approach Note**:
+A note outside the current chord that leads to the root of the next chord, one semitone below or above it. In the last bar of the loop it leads to the first chord of the **Chord Progression**; under a single-chord entry, back to the root of the same chord.
+_Avoid_: passing note, leading tone, chromatic note
+
+**Anticipation**:
+A **Strike** placed just before a bar line that already plays the chord of the next bar.
+_Avoid_: push, syncopation (any off-beat note is one), early chord
 
 **Strike**:
 All the notes of an **Accompaniment Pattern** that are played at the same instant, across both hands. Stepping through a pattern moves one **Strike** at a time.
@@ -31,17 +39,17 @@ The option that makes the right hand take, at each chord change, the chord posit
 _Avoid_: voice leading, voicing mode
 
 **Pattern Family**:
-A group of **Accompaniment Patterns** that share a musical world (basics, ballad/pop, rhythmic, Maghreb/oriental).
-_Avoid_: category, genre, style
+A group of **Accompaniment Patterns** that share a musical world: classical, ballad and pop, blues and boogie, jazz, Latin and reggae, Maghreb and oriental. A family names a world, never a level: the level is the **Variant**.
+_Avoid_: category, genre, style, Western (no family gathers everything that is not oriental)
 
 **Backing Beat**:
-An optional drum loop heard behind an **Accompaniment Pattern** to situate it rhythmically. It is context for the ear, not something the player learns or plays. Under a **Dum / Tak** pattern it sounds the very strokes of the **Variant** being played.
+An optional drum loop heard behind an **Accompaniment Pattern** to situate it rhythmically. It is context for the ear, not something the player learns or plays. Under a **Dum / Tak** pattern it sounds the very strokes of the **Variant** being played; under any other pattern it is a drum-kit groove typical of the style, the same for every **Variant** of the pattern.
 _Avoid_: drum pattern, style, rhythm
 
 ### Harmony
 
 **Chord Progression**:
-The short looping sequence of chords an **Accompaniment Pattern** is played over, one chord per bar (per two bars under a pattern in 2/4), picked from a fixed list that also sets the mode (major, minor, Hijaz, Kurd or Nahawand), and transposed to the chosen key. The list includes single-chord entries, to study the gesture without chord changes.
+The looping sequence of chords an **Accompaniment Pattern** is played over, always one chord per bar (per two bars under a pattern in 2/4), four bars long as a rule and twelve for the blues, picked from a fixed list that also sets the mode (major, minor, Hijaz, Kurd or Nahawand), and transposed to the chosen key. The list includes single-chord entries, to study the gesture without chord changes.
 _Avoid_: grid, chord chart, song
 
 **Hijaz**:

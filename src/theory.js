@@ -51,7 +51,7 @@ export function chordLabel(chord, flats = false) {
 }
 
 const LETTER_PCS = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
-const ROLE_LETTERS = { root: 0, third: 2, fifth: 4, sixth: 5, seventh: 6, octave: 0 };
+const ROLE_LETTERS = { root: 0, third: 2, fourth: 3, fifth: 4, sixth: 5, seventh: 6, octave: 0, ninth: 1 };
 
 /**
  * Name of the note a Chord Role gives in a chord. A black key takes the
@@ -71,7 +71,7 @@ export function toneName(chord, role) {
 
 /** "fifth-" → { name: "fifth", shift: -1 }: a Chord Role, moved by octaves. */
 export function parseRole(role) {
-  const match = /^(root|third|fifth|sixth|seventh|octave)([+-]*)$/.exec(role);
+  const match = /^(root|third|fourth|fifth|sixth|seventh|octave|ninth)([+-]*)$/.exec(role);
   if (!match) throw new Error(`Unknown Chord Role: ${JSON.stringify(role)}`);
   let shift = 0;
   for (const sign of match[2]) shift += sign === "+" ? 1 : -1;
@@ -84,19 +84,37 @@ export function roleInterval(name, quality) {
   switch (name) {
     case "root": return 0;
     case "third": return tones[1];
+    // The fourth, the sixth and the ninth are colours: the same in every chord.
+    case "fourth": return 5;
     case "fifth": return tones[2];
     case "sixth": return 9;
     // A chord without a seventh borrows the minor one: the boogie colour.
     case "seventh": return tones[3] ?? 10;
     case "octave": return 12;
+    case "ninth": return 14;
     default: throw new Error(`Unknown Chord Role: ${name}`);
   }
 }
 
-/** Roles of one Strike. "chord" stands for every tone of the current chord. */
+const WHOLE_CHORD = /^chord([+-]*)$/;
+
+/** Whether a role stands for the whole chord: "chord", "chord+", "chord-"… */
+export const isWholeChord = (role) => WHOLE_CHORD.test(role);
+
+/**
+ * Roles of one Strike. "chord" stands for every tone of the current chord,
+ * "chord+" for the same tones an octave higher; it can sit among other roles.
+ */
 export function expandRoles(roles, quality) {
-  if (roles !== "chord") return roles;
-  return TONES.slice(0, QUALITIES[quality].length);
+  const tones = TONES.slice(0, QUALITIES[quality].length);
+  const expanded = [];
+  for (const role of typeof roles === "string" ? [roles] : roles) {
+    const whole = WHOLE_CHORD.exec(role);
+    for (const one of whole ? tones.map((tone) => tone + whole[1]) : [role]) {
+      if (!expanded.includes(one)) expanded.push(one);
+    }
+  }
+  return expanded;
 }
 
 /** Left hand: anchored on the root, in the octave starting at C2 (+ register). */
@@ -164,11 +182,29 @@ export function rightHandPositions(chords, closeInversions = false) {
   return positions;
 }
 
-/** Right hand: the pitch a Chord Role takes in the given position. */
+/**
+ * Right hand: the pitch a Chord Role takes in the given position. A colour
+ * (fourth, sixth, ninth, the seventh of a triad) sits inside the hand: it is
+ * the first such note above the lowest one of the position.
+ */
 export function rightHandPitch(chord, position, role) {
   const { name, shift } = parseRole(role);
-  const base = name in position
-    ? position[name]
-    : position.root + roleInterval(name, chord.quality);
-  return base + 12 * shift;
+  if (name in position) return position[name] + 12 * shift;
+  if (name === "octave") return position.root + 12 + 12 * shift;
+  const lowest = Math.min(...Object.values(position));
+  const tone = chord.root + roleInterval(name, chord.quality);
+  return lowest + mod12(tone - lowest) + 12 * shift;
+}
+
+/**
+ * Approach Note: one semitone below or above the root the left hand will take
+ * on the next chord. Asked from below, it comes from above when the note
+ * below is off the keyboard. Returns { pitch, name }.
+ */
+export function approachNote(next, side, register = 0) {
+  const root = KEYBOARD_LOW + mod12(next.root) + 12 * register;
+  const above = side === "above" || root - 1 < KEYBOARD_LOW;
+  const pitch = above ? root + 1 : root - 1;
+  // A note that leads down is written as a flat, one that leads up as a sharp.
+  return { pitch, name: noteName(pitch, above) };
 }

@@ -25,6 +25,13 @@ export const PROGRESSIONS = [
     steps: [step("ii", 2, "min7"), step("V", 7, "dom7"), step("I", 0, "maj7"), step("I", 0, "maj7")],
   },
   {
+    // The classical cadence: the three main chords, the fifth one with its seventh.
+    id: "cadence",
+    name: "I – IV – V7 – I",
+    mode: "major",
+    steps: [step("I", 0, "maj"), step("IV", 5, "maj"), step("V7", 7, "dom7"), step("I", 0, "maj")],
+  },
+  {
     id: "andalouse",
     name: "i – VII – VI – V",
     mode: "minor",

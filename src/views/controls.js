@@ -166,6 +166,8 @@ export function createControls({ patterns, families, handlers }) {
         return chip;
       });
       $("chord-strip").replaceChildren(...chips);
+      // A long Chord Progression, the twelve-bar blues, is laid out four bars to a line.
+      $("chord-strip").classList.toggle("long", chords.length > 4);
     }
     chips.forEach((chip, i) => {
       if (i === currentIndex) chip.setAttribute("aria-current", "true");
